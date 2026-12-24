@@ -1,0 +1,9 @@
+/* Configuração do app. O bloco firebase não é senha: quem protege os dados são as regras em firebase/firestore.rules. */
+window.CONFIG={
+ firebase:{apiKey:'AIzaSyB5rwnGWUFPX9GX9Z-1yxZGOXFe8i9-EcQ',authDomain:'rpg-universal.firebaseapp.com',projectId:'rpg-universal',storageBucket:'rpg-universal.firebasestorage.app',messagingSenderId:'1009001329869',appId:'1:1009001329869:web:62e278f883a03bf7fb6584'},
+ /* servidor de apoio da voz (TURN), para redes 4G que bloqueiam ligação direta. Opcional:
+ turn:[{urls:'turn:servidor:3478',username:'usuario',credential:'senha'}], */
+ turn:[],
+ contato:'',
+ versao:'1.2.0'
+};
