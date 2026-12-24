@@ -1,0 +1,7 @@
+@font-face{font-family:"Almendra";font-weight:700;font-display:swap;src:url(fontes/almendra-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Shippori Mincho B1";font-weight:800;font-display:swap;src:url(fontes/shippori-mincho-b1-latin-800-normal.woff2) format("woff2")}
+@font-face{font-family:"Oswald";font-weight:700;font-display:swap;src:url(fontes/oswald-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:400;font-display:swap;src:url(fontes/barlow-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:500;font-display:swap;src:url(fontes/barlow-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:600;font-display:swap;src:url(fontes/barlow-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:700;font-display:swap;src:url(fontes/barlow-latin-700-normal.woff2) format("woff2")}

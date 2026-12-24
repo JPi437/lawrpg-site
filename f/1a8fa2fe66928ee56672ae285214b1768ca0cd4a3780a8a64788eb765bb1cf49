@@ -1,0 +1,52 @@
+/* Cada sistema de RPG. Para criar outro: some um item em SIS e um cenário com o mesmo nome em cenas.js.
+   cls: [nome, ícone, o que faz, ordem dos atributos recomendados] */
+const mod=v=>Math.floor((v-10)/2),sinal=n=>n<0?'−'+-n:'+'+n;
+const SIS={
+ jujutsu:{nome:'Jujutsu Final',url:'https://claude.ai/artifact/PrAuAYaKJqsi9oGcJUYki8',txt:'Feiticeiros caçam maldições com energia amaldiçoada, votos e domínios.',dados:'Pool de d20',
+  regra:'Role 1d20 para cada ponto do atributo e fique com o maior.',nivel:'Nível 1',teste:'pool',ini0:'Agilidade',pts:5,
+  att:['Força','Agilidade','Vigor','Intelecto','Presença','Energia'],
+  sig:['FOR','AGI','VIG','INT','PRE','ENE'],
+  ajuda:{Força:'Bater, erguer e empurrar.',Agilidade:'Velocidade e reflexo. Aumenta a Defesa.',Vigor:'Aguentar dano. Aumenta os PV.',Intelecto:'Estudar, investigar e entender técnicas.',Presença:'Vontade e carisma.',Energia:'Força da sua técnica. Aumenta a Energia.'},
+  cls:[['Lutador','punho','Vai na frente e resolve no soco. Aguenta muito dano.'],['Especialista','chama','Vive da própria técnica amaldiçoada. Muita Energia e efeitos fortes.'],['Controlador','olho','Luta com invocações e shikigamis no lugar dele.'],['Suporte','cruz','Cura, protege e deixa o grupo mais forte.'],['Restringido','espada','Não tem energia amaldiçoada. Em troca, o corpo é sobre-humano.']],
+  rec:{Lutador:[3,2,3,1,1,1],Especialista:[1,2,2,2,1,3],Controlador:[1,1,2,2,2,3],Suporte:[1,1,2,2,3,2],Restringido:[4,3,3,1,1,0]},
+  calc:(o,v)=>{const c={Lutador:[20,4,2],Especialista:[14,8,0],Controlador:[12,6,0],Suporte:[14,6,1],Restringido:[24,0,3]}[o.cls];return c&&[['PV',c[0]+v('Vigor'),'pv'],['Energia',o.cls==='Restringido'?4+v('Vigor'):c[1]+v('Energia'),'pe'],['Defesa',10+c[2]+v('Agilidade')]]},
+  v:{bg:'#140a26',s1:'#22133d',s2:'#351f5c',ln:'#523a7a',tx:'#f6f0ff',mu:'#c0aedd',ac:'#ff5a72',on:'#22040d',fd:'"Shippori Mincho B1",Georgia,serif'}},
+ ordem:{nome:'Ordem Paranormal',txt:'Agentes da Ordo Realitas investigam o que atravessa a Membrana entre a Realidade e o Outro Lado.',dados:'Pool de d20',
+  regra:'Role 1d20 para cada ponto do atributo e fique com o maior. Com atributo 0, role 2 e fique com o menor.',nivel:'NEX 5%',teste:'pool',ini0:'Agilidade',pts:4,um0:1,
+  att:['Agilidade','Força','Intelecto','Presença','Vigor'],
+  sig:['AGI','FOR','INT','PRE','VIG'],
+  ajuda:{Agilidade:'Reflexo, mira e furtividade. Aumenta a Defesa.',Força:'Bater, erguer e correr.',Intelecto:'Investigar, estudar e usar tecnologia.',Presença:'Vontade e convencimento. Aumenta os PE.',Vigor:'Aguentar dano. Aumenta os PV.'},
+  cls:[['Combatente','espada','Resolve na briga e nas armas. É quem mais aguenta dano.'],['Especialista','lupa','Bom em quase tudo: investigar, enganar, abrir, consertar.'],['Ocultista','olho','Usa rituais do Outro Lado. Muito PE, pouca vida.']],
+  rec:{Combatente:[2,3,1,1,2],Especialista:[2,1,3,2,1],Ocultista:[1,1,2,3,2]},
+  listas:[{k:'ori',nome:'Origem',dica:'O que você fazia antes de encontrar o paranormal.',ops:['Acadêmico','Agente de Saúde','Amnésico','Artista','Atleta','Chef','Criminoso','Cultista Arrependido','Desgarrado','Engenheiro','Executivo','Investigador','Lutador','Magnata','Mercenário','Militar','Operário','Policial','Religioso','Servidor Público','Teórico da Conspiração','T.I.','Trabalhador Rural','Trambiqueiro','Universitário','Vítima']}],
+  calc:(o,v)=>{const c={Combatente:[20,2,12],Especialista:[16,3,16],Ocultista:[12,4,20]}[o.cls];return c&&[['PV',c[0]+v('Vigor'),'pv'],['PE',c[1]+v('Presença'),'pe'],['Sanidade',c[2],'san'],['Defesa',10+v('Agilidade')]]},
+  v:{bg:'#0c0c0e',s1:'#19191c',s2:'#2b2b30',ln:'#4a4a52',tx:'#f3f1ec',mu:'#b3aea7',ac:'#e9e2d0',on:'#151210',fd:'Oswald,"Arial Narrow",sans-serif'}},
+ dnd:{nome:'D&D',txt:'Masmorras, dragões e tesouros. Heróis de várias espécies em busca de glória.',dados:'1d20 + modificador',
+  regra:'Role 1d20 e some o modificador do atributo.',nivel:'Nível 1',teste:'mod',ini0:'Destreza',
+  pts:27,ini:8,min:8,max:15,custo:v=>v<14?v-8:v===14?7:9,
+  att:['Força','Destreza','Constituição','Inteligência','Sabedoria','Carisma'],
+  sig:['FOR','DES','CON','INT','SAB','CAR'],
+  ajuda:{Força:'Bater com armas pesadas e erguer peso.',Destreza:'Mira, reflexo e furtividade. Aumenta a CA.',Constituição:'Aguentar dano. Aumenta os PV.',Inteligência:'Estudo e magia do Mago.',Sabedoria:'Percepção e magia do Clérigo e do Druida.',Carisma:'Convencer. Magia do Bardo, Bruxo, Feiticeiro e Paladino.'},
+  cls:[['Bárbaro','machado','Entra em fúria e aguenta pancada como ninguém.'],['Bardo','nota','Música e magia para ajudar o grupo e enganar os outros.'],['Bruxo','olho','Fez um pacto com algo poderoso e ganhou magia.'],['Clérigo','cruz','Magia divina: cura, protege e luta bem.'],['Druida','folha','Magia da natureza. Se transforma em animais.'],['Feiticeiro','chama','Nasceu com magia no sangue. Poucas magias, muito poder.'],['Guerreiro','espada','Mestre das armas. A classe mais simples para começar.'],['Ladino','adaga','Furtivo e esperto. Um golpe certeiro vale por muitos.'],['Mago','livro','Aprende magia estudando. Muitas opções, pouca vida.'],['Monge','punho','Artes marciais rápidas, sem precisar de arma.'],['Paladino','escudo','Guerreiro sagrado: armadura, cura e golpes divinos.'],['Patrulheiro','arco','Caçador e rastreador, ótimo com arco.']],
+  rec:(o=>Object.fromEntries(Object.entries(o).map(([k,l])=>{const s=['FOR','DES','CON','INT','SAB','CAR'],p=l.split(' '),n=[15,14,13,12,10,8];return[k,s.map(a=>n[p.indexOf(a)])]})))({Bárbaro:'FOR CON DES SAB CAR INT',Bardo:'CAR DES CON SAB INT FOR',Bruxo:'CAR CON DES SAB INT FOR',Clérigo:'SAB CON FOR DES CAR INT',Druida:'SAB CON DES INT CAR FOR',Feiticeiro:'CAR CON DES SAB INT FOR',Guerreiro:'FOR CON DES SAB CAR INT',Ladino:'DES CON CAR SAB INT FOR',Mago:'INT CON DES SAB CAR FOR',Monge:'DES SAB CON FOR INT CAR',Paladino:'FOR CAR CON SAB DES INT',Patrulheiro:'DES SAB CON FOR INT CAR'}),
+  listas:[{k:'esp',nome:'Espécie',dica:'Quem é o seu povo.',ops:[['Anão','Resistente: ganha PV extra e resiste a veneno.'],['Draconato','Sangue de dragão e um sopro de energia.'],['Elfo','Sentidos aguçados, enxerga no escuro.'],['Gnomo','Pequeno, esperto e difícil de enganar com magia.'],['Golias','Descendente de gigantes, grande e forte.'],['Halfling','Pequeno e sortudo.'],['Humano','Versátil: aprende um pouco de tudo.'],['Orc','Não cai fácil e avança rápido.'],['Tiefling','Herança infernal e um pouco de magia.']]},
+   {k:'ant',nome:'Antecedente',dica:'Sua vida antes da aventura. Ele aumenta os seus atributos.',ops:[['Acólito','Servia em um templo.'],['Criminoso','Vivia fora da lei.'],['Sábio','Passava os dias entre livros.'],['Soldado','Lutou em guerra.']]}],
+  bonus:{'Acólito':['Inteligência','Sabedoria','Carisma'],'Criminoso':['Destreza','Constituição','Inteligência'],'Sábio':['Constituição','Inteligência','Sabedoria'],'Soldado':['Força','Destreza','Constituição']},
+  calc:(o,v)=>{const m=a=>mod(v(a)),d={'Bárbaro':12,Guerreiro:10,Paladino:10,Patrulheiro:10,Feiticeiro:6,Mago:6}[o.cls]||8;return o.cls&&[['PV',Math.max(1,d+m('Constituição'))+(o.esp==='Anão'?1:0),'pv'],['CA',10+m('Destreza')+(o.cls==='Bárbaro'?m('Constituição'):o.cls==='Monge'?m('Sabedoria'):0)],['Iniciativa',sinal(m('Destreza'))],['Proficiência','+2']]},
+  nota:'Usa regras do SRD 5.2.1, da Wizards of the Coast, sob licença <a href="https://creativecommons.org/licenses/by/4.0/legalcode" target="_blank" rel="noopener">CC BY 4.0</a>.',
+  v:{bg:'#1a0a0b',s1:'#2b1213',s2:'#471d1b',ln:'#70322c',tx:'#fff1e0',mu:'#d8ae9d',ac:'#ff8a3c',on:'#2a0e00',fd:'Almendra,Georgia,serif'}}
+};
+const vars=s=>Object.entries((SIS[s]||SIS.jujutsu).v).map(([k,v])=>`--${k}:${v.replace(/"/g,"'")}`).join(';');
+
+/* contas da ficha */
+const regra=o=>{const s=SIS[o.sis],re=o.cls==='Restringido';return{ini:s.ini??1,min:s.min??0,max:re?4:s.max??3,pts:s.pts+(re?2:0),custo:s.custo||(v=>v-(s.ini??1)),trava:re?'Energia':'',um0:s.um0}};
+const base0=(o,a)=>{const r=regra(o);return a===r.trava?0:Number(o.att?.[a]??r.ini)||0};
+const bon=o=>{const l=SIS[o.sis].bonus?.[o.ant];if(!l)return{};if(o.bm==='111')return Object.fromEntries(l.map(a=>[a,1]));const b2=l.includes(o.b2)?o.b2:l[0],b1=l.includes(o.b1)&&o.b1!==b2?o.b1:l.find(a=>a!==b2);return{[b2]:2,[b1]:1}};
+const valor=(o,a)=>base0(o,a)+(bon(o)[a]||0);
+const sobra=o=>{const r=regra(o);return r.pts-SIS[o.sis].att.reduce((n,a)=>n+(a===r.trava?0:r.custo(base0(o,a))),0)};
+const conta0=o=>SIS[o.sis]?.calc(o,a=>valor(o,a))||[];
+const barras=o=>conta0(o).filter(x=>x[2]).map(([n,m,k])=>({n,m,k,v:Math.max(0,Math.min(m,Number(o.at?.[k]??m)||0))}));
+const resto=o=>conta0(o).filter(x=>!x[2]);
+const d=(f,n=1)=>[...crypto.getRandomValues(new Uint32Array(n))].map(x=>1+x%f);
+const testa=(o,a)=>{const s=SIS[o.sis],v=valor(o,a);if(s.teste==='mod'){const l=d(20),m=mod(v);return{l,n:l[0],tot:l[0]+m,det:`d20 ${sinal(m)}`}}const l=d(20,v>0?Math.min(v,20):2),n=v>0?Math.max(...l):Math.min(...l);return{l,n,tot:n,det:`${l.length}d20`+(l.length>1?v>0?', vale o maior':', vale o menor':'')}};
+const sub=o=>[o.cls,o.esp,o.ori,o.ant].filter(Boolean).join(', ');

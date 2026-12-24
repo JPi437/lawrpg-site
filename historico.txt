@@ -1,0 +1,1 @@
+1.1.0  20261224212045  Personagens 3D na chamada e atualização automática

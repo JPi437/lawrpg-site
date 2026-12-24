@@ -1,0 +1,73 @@
+/* Chamada de voz: ligação direta entre os aparelhos (WebRTC), cada um com cada um.
+   A sessão no Firebase só serve para um achar o outro:
+   sessoes/ID/voz/CLIENTE  quem está na chamada
+   sessoes/ID/sinal/DE__PARA  a apresentação entre dois aparelhos */
+const VOZ=(()=>{
+ const V={dentro:false,mudo:false,surdo:false,mic:false,erro:'',ligando:false,pode:null,fala:{},calados:{},gente:[],sem:[],fora:false,emo:'Normal'};
+ const ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},...(CF.turn||[])],iceCandidatePoolSize:1};
+ const BATE=90000,VALE=220000;
+ let cod='',cli='',trilha=null,cx=null,ana=null,bufa=null,docs={},ouve=[],bate=0,olha=0,aoMudar=()=>{};
+ const P={};/* ligações abertas, por cliente */
+ const agora=()=>performance.now(),muda=()=>aoMudar(V),raizV=()=>db.collection('sessoes/'+cod+'/voz'),raizS=()=>db.collection('sessoes/'+cod+'/sinal');
+ const vivo=([k,x])=>k===cli?V.dentro||V.fora:agora()-x.visto<(x.d.fo?900000:VALE)||P[k]?.pc?.connectionState==='connected';
+ const lista0=()=>{V.gente=Object.entries(docs).filter(vivo).filter(([,x])=>!bloqueado(x.d.u)).map(([k,{d}])=>({u:d.u,id:k===cli?'eu':k,eu:k===cli||d.u===eu,fora:!!d.fo,mudo:!!d.m&&!d.fo,nome:String(d.n||'Sem nome').slice(0,24),vis:Number(d.v)||0,cor:d.k,emo:String(d.e||'').slice(0,12)})).sort((a,b)=>b.eu-a.eu);
+  V.sem=V.dentro?V.gente.filter(p=>!p.eu&&!p.fora&&P[p.id]?.falhou).map(p=>p.nome):[];muda()};
+ const cartao=()=>({u:eu,n:(S.perfil.nome||eu0?.()?.pers||'').slice(0,24),v:Number(eu0?.()?.vis??S.perfil.vis)||0,k:String(eu0?.()?.cor??S.perfil.cor),m:V.mudo||!V.mic?1:0,fo:V.fora?1:0,e:V.emo,t:Date.now()});
+ const pede=()=>{if(cod&&(V.dentro||V.fora))raizV().doc(cli).set(cartao()).catch(e=>{if(e?.code==='permission-denied'){V.erro='A sessão não deixou entrar na chamada.';muda()}})};
+
+ /* o som de cada pessoa, para a boca do personagem acompanhar */
+ const bocas={},largaBoca=id=>{bocas[id]?.no.disconnect();delete bocas[id]};
+ const som=id=>{const s=id==='eu'?trilha:P[id]?.som.srcObject;if(!cx||!s?.getAudioTracks().length)return null;let b=bocas[id];if(b?.s!==s){largaBoca(id);try{const no=cx.createMediaStreamSource(s),an=cx.createAnalyser();an.fftSize=2048;an.smoothingTimeConstant=0;no.connect(an);b=bocas[id]={s,no,an}}catch{return null}}return b.an};
+
+ /* ---------- uma ligação ---------- */
+ const fecha=(id,apaga)=>{const p=P[id];if(!p)return;clearTimeout(p.t);clearTimeout(p.t2);largaBoca(id);p.som.srcObject=null;p.som.remove();p.pc.onicecandidate=p.pc.onconnectionstatechange=p.pc.ontrack=null;p.pc.close();delete P[id];if(apaga&&cod)raizS().doc(cli+'__'+id).delete().catch(()=>{})};
+ const volume=()=>{for(const id in P){const u=docs[id]?.d.u;P[id].som.muted=V.surdo||!!V.calados[id]||bloqueado(u)}};
+ const abre=(id,s,n)=>{const velho=P[id];if(velho)fecha(id);const pc=new RTCPeerConnection(ICE),som=document.createElement('audio');som.autoplay=true;som.setAttribute('playsinline','');som.hidden=true;document.body.append(som);
+  const p=P[id]={pc,som,s,n:n||0,falhou:velho?.falhou||false,cand:[],postos:0,enviado:false,t:0,t2:0};
+  pc.ontrack=e=>{som.srcObject=e.streams[0]||new MediaStream([e.track]);som.play().catch(()=>{});volume();muda()};
+  pc.onicecandidate=e=>{if(!e.candidate)return;if(p.enviado){p.cand.push(e.candidate.toJSON());clearTimeout(p.t2);p.t2=setTimeout(()=>{if(P[id]===p&&cod)raizS().doc(cli+'__'+id).update({c:p.cand}).catch(()=>{})},250)}};
+  pc.onconnectionstatechange=()=>{if(P[id]!==p)return;const e=pc.connectionState;if(e==='connected'){clearTimeout(p.t);p.falhou=false;p.n=0;lista0()}else if(e==='failed')refaz(id,p,300);else if(e==='disconnected')refaz(id,p,6000)};
+  p.t=setTimeout(()=>refaz(id,p,0),14000);volume();return p};
+ /* quem tem o código menor chama; se cair, chama de novo */
+ const chamo=id=>cli<id;
+ const refaz=(id,p,ms)=>{clearTimeout(p.t);p.t=setTimeout(()=>{if(P[id]!==p||p.pc.connectionState==='connected'||!V.dentro)return;if(!docs[id]){fecha(id,1);return lista0()}if(p.n>=1&&!p.falhou){p.falhou=true;lista0()}if(chamo(id))liga2(id,p.n+1);else p.t=setTimeout(()=>{if(P[id]===p&&p.pc.connectionState!=='connected'){p.falhou=true;lista0()}},16000)},ms+Math.min(20000,p.n*2500))};
+ const junta=pc=>new Promise(r=>{if(pc.iceGatheringState==='complete')return r();const f=()=>pc.iceGatheringState==='complete'&&r();pc.addEventListener('icegatheringstatechange',f);setTimeout(r,1200)});
+ const envia=async(id,p,k)=>{await junta(p.pc);if(P[id]!==p||!cod||!docs[id])return;p.enviado=true;await raizS().doc(cli+'__'+id).set({de:cli,para:id,u:eu,pu:docs[id].d.u,s:p.s,k,sdp:p.pc.localDescription.sdp,c:[],t:Date.now()})};
+ const voz=p=>{for(const t of p.pc.getSenders())if(t.track){try{const q=t.getParameters();if(q.encodings?.[0]){q.encodings[0].maxBitrate=32000;t.setParameters(q).catch(()=>{})}}catch{}}};
+ const liga2=async(id,n)=>{if(!V.dentro||!docs[id])return;const p=abre(id,Math.random().toString(36).slice(2,9),n);try{const t=trilha?.getAudioTracks()[0];if(t)p.pc.addTransceiver(t,{direction:'sendrecv',streams:[trilha]});else p.pc.addTransceiver('audio',{direction:'recvonly'});await p.pc.setLocalDescription(await p.pc.createOffer());voz(p);await envia(id,p,'o')}catch{if(P[id]===p)refaz(id,p,1500)}};
+ const poeC=(p,c)=>{if(!p.pc.remoteDescription)return;for(;p.postos<(c||[]).length;p.postos++)p.pc.addIceCandidate(c[p.postos]).catch(()=>{})};
+ const recebe=async x=>{const id=x.de;if(!V.dentro||x.para!==cli||typeof id!=='string'||bloqueado(x.u)||x.u===eu)return;let p=P[id];
+  if(x.k==='o'){if(p&&p.s===x.s)return poeC(p,x.c);if(!docs[id])docs[id]={d:{u:x.u,n:''},visto:agora()};p=abre(id,x.s,p?p.n+1:0);try{await p.pc.setRemoteDescription({type:'offer',sdp:x.sdp});const t=trilha?.getAudioTracks()[0];if(t)p.pc.addTrack(t,trilha);await p.pc.setLocalDescription(await p.pc.createAnswer());voz(p);poeC(p,x.c);await envia(id,p,'a')}catch{}}
+  else if(p&&p.s===x.s){try{if(p.pc.signalingState==='have-local-offer')await p.pc.setRemoteDescription({type:'answer',sdp:x.sdp});poeC(p,x.c)}catch{refaz(id,p,1000)}}};
+ const acerta=()=>{if(V.dentro){for(const id in P)if(!docs[id]||docs[id].d.fo||bloqueado(docs[id].d.u))fecha(id,1);for(const[id,x]of Object.entries(docs))if(id!==cli&&!P[id]&&!x.d.fo&&x.d.u!==eu&&!bloqueado(x.d.u)&&vivo([id,x])&&chamo(id))liga2(id,0)}lista0()};
+
+ /* ---------- quem está ---------- */
+ const dosDocs=s=>{const vi={};for(const q of s.docs){const x=q.data(),a=docs[q.id];vi[q.id]=1;if(!a){if(Date.now()-x.t>VALE&&q.id!==cli)continue;docs[q.id]={d:x,visto:agora()}}else{if(x.t!==a.d.t)a.visto=agora();a.d=x}}for(const k in docs)if(!vi[k]&&k!==cli)delete docs[k];acerta()};
+ const dosSinais=s=>{for(const c of s.docChanges())if(c.type!=='removed')recebe(c.doc.data())};
+ /* mostra quem está falando pelo volume que chega */
+ const escuta=()=>{let mu=false;const f=k=>{if(!(V.fala[k]>agora()))mu=true;V.fala[k]=agora()+450};if(ana&&!V.mudo){ana.getFloatTimeDomainData(bufa);let m=0;for(const v of bufa)m+=v*v;if(Math.sqrt(m/bufa.length)>.012)f('eu')}
+  for(const id in P){const r=P[id].pc.getReceivers()[0]?.getSynchronizationSources?.()[0];if(r&&agora()-(r.timestamp-(performance.timeOrigin>r.timestamp?0:performance.timeOrigin))<900&&r.audioLevel>.012)f(id)}
+  for(const k in V.fala)if(V.fala[k]<agora()){delete V.fala[k];mu=true}if(mu)muda()};
+ const abreMic=async()=>{trilha=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});V.mic=true;
+  try{cx=cx||new(window.AudioContext||webkitAudioContext)();cx.resume();ana=cx.createAnalyser();ana.fftSize=512;bufa=new Float32Array(512);cx.createMediaStreamSource(trilha).connect(ana)}catch{ana=null}};
+ const fechaMic=()=>{trilha?.getTracks().forEach(t=>t.stop());trilha=null;ana=null;V.mic=false;largaBoca('eu')};
+ const some=()=>{const d=raizV().doc(cli);d.delete().catch(()=>{});delete docs[cli]};
+ const outrosMeus=()=>{for(const k in docs)if(k!==cli&&docs[k].d.u===eu)raizV().doc(k).delete().catch(()=>{})};
+ addEventListener('pagehide',()=>{if(cod&&(V.dentro||V.fora))raizV().doc(cli).delete().catch(()=>{})});
+ return{V,
+  liga(c,f){this.fora();cod=c;aoMudar=f;cli=(eu.slice(0,10)+'-'+Math.random().toString(36).slice(2,8)).replace(/[^\w-]/g,'');docs={};V.pode=true;
+   ouve=[raizV().onSnapshot(dosDocs,()=>{V.pode=false;muda()}),raizS().where('pu','==',eu).onSnapshot(dosSinais,()=>{})];muda()},
+  async entra(){if(V.dentro||V.ligando)return;const c=cod;if(V.fora)this.marca(false);V.ligando=true;V.erro='';muda();try{cx=cx||new(window.AudioContext||webkitAudioContext)();cx.resume()}catch{}
+   try{await abreMic()}catch(e){V.erro=e?.name==='NotFoundError'?'Nenhum microfone encontrado. Você só ouve.':'O microfone não foi liberado, então você só ouve. Para falar, permita o microfone nas configurações do celular e entre de novo.'}
+   V.ligando=false;if(c!==cod){fechaMic();return}V.dentro=true;V.mudo=false;docs[cli]={d:cartao(),visto:agora()};outrosMeus();pede();clearInterval(bate);bate=setInterval(()=>{pede();acerta()},BATE);clearInterval(olha);olha=setInterval(escuta,150);bip(660,.16,.06);acerta()},
+  /* chamada de fora (Discord etc.): o app não enxerga o Discord, então a pessoa se marca ao entrar */
+  marca(on){if(V.dentro)this.sai();if(on===V.fora)return;V.fora=on;clearInterval(bate);if(on){docs[cli]={d:cartao(),visto:agora()};outrosMeus();pede();bate=setInterval(pede,300000);bip(660,.16,.06)}else{some();bip(300,.16,.06)}lista0()},
+  sai(){if(!V.dentro)return;for(const id in P)fecha(id,1);fechaMic();V.dentro=false;V.erro='';V.fala={};clearInterval(bate);clearInterval(olha);some();bip(300,.16,.06);lista0()},
+  mudo(){if(!V.mic)return;V.mudo=!V.mudo;trilha.getAudioTracks().forEach(t=>t.enabled=!V.mudo);docs[cli]={d:cartao(),visto:agora()};pede();bip(V.mudo?280:560,.08,.05);lista0()},
+  surdo(){V.surdo=!V.surdo;volume();muda()},
+  som,emo(n){V.emo=n;if(docs[cli])docs[cli].d.e=n;clearTimeout(this.te);this.te=setTimeout(pede,250)},
+  cala(p){V.calados[p]=!V.calados[p];volume();muda()},
+  bloqueou(){acerta()},
+  fora(){this.marca(false);this.sai();ouve.forEach(f=>f());ouve=[];cod='';docs={};V.gente=[];V.calados={};V.emo='Normal';V.sem=[];V.pode=null;aoMudar=()=>{}},
+  _teste:{P,docs:()=>docs}};
+})();

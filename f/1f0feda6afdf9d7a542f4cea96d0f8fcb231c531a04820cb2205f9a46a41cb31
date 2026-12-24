@@ -1,0 +1,35 @@
+/* Personagens 3D na chamada e na ficha. O desenho fica em lib/palco3d.js (fonte em fonte3d/), que só carrega quando alguém usa.
+   Para somar um personagem: ponha o modelo em img/3d/, a aparência em fonte3d/aparencia.js e o retrato em ARTES. */
+const EM3D={[A0]:'kauan',[A0+1]:'rennan',[A0+2]:'bruno'},EMO=['Normal','Sério','Pensativo','Medo','Agressivo'];
+const PALCO=(()=>{
+ const el=document.createElement('section');el.className='palco';el.setAttribute('aria-label','Personagens na chamada');
+ el.innerHTML=`<canvas aria-hidden="true"></canvas><div class="qs"></div><div class="emo" role="group" aria-label="Sua emoção">${EMO.map(e=>`<button type="button" data-a="emo" data-v="${e}">${e}</button>`).join('')}</div><button type="button" class="pq a" data-a="pcheio"></button><button type="button" class="pq b" data-a="pfecha"></button>`;
+ const cv=el.firstChild,qs=el.querySelector('.qs'),Q={};let p3=null,vem=null,falhou=false,avisou=false,cheio=false,fechado=false,solo=null,emo='Normal',fluxo=null,som=null,cx=null;
+ const carrega=()=>vem??=new Promise((ok,no)=>{const s=document.createElement('script');s.src='lib/palco3d.js';s.onload=ok;s.onerror=no;document.head.append(s)}).then(()=>{p3=P3D.cria(cv,{url:n=>`img/3d/${n}.glb`,calmo,leve:S.perfil.fx==='leve',aoFalhar(){falhou=true;for(const k in Q)Q[k].classList.remove('tem');pinta();if(!avisou){avisou=true;aviso('Este celular ficou lento com o 3D, então voltei para os retratos.')}}});pinta()}).catch(e=>{console.warn('palco',e);falhou=true});
+ const lista=()=>{if(solo)return[{id:'solo',eu:1,nome:solo.nome,vis:solo.vis,cor:solo.cor,sis:solo.sis,emo,som}];const v=VOZ.V;return v.dentro||v.fora?v.gente.map(p=>({...p,sis:sala?.sis,emo:p.eu?emo:p.emo})):[]};
+ const pinta=()=>{const l=lista(),n=l.length,tem=l.some(p=>EM3D[p.vis]),on=!!solo||(n>0&&tem);el.hidden=!on;if(!on){cheio=false;p3?.poe([]);return}
+  const f=fechado&&!solo;el.classList.toggle('fechado',f);el.classList.toggle('cheio',(cheio||!!solo)&&!f);el.classList.toggle('solo',!!solo);el.style.setProperty('--n',n);el.dataset.n=Math.min(n,5);
+  const a=el.querySelector('.a'),b=el.querySelector('.b');a.hidden=f||!!solo;a.innerHTML=ic(cheio?'encolhe':'amplia');a.setAttribute('aria-label',cheio?'Diminuir':'Ampliar');b.innerHTML=solo?ic('x'):f?ic('olho')+'Mostrar os personagens':ic('x');b.setAttribute('aria-label',solo?'Fechar':f?'Mostrar os personagens':'Esconder os personagens');
+  el.style.bottom=cheio&&!solo?($('.ba0')?.offsetHeight||0)+'px':'';
+  const vi={};let k=0;const L=[],ag=performance.now();for(const p of l){vi[p.id]=1;let q=Q[p.id];if(!q){q=Q[p.id]=document.createElement('div');q.className='qd';q.dataset.id=p.id;q.innerHTML='<div class="qr"></div><b></b><i></i>'}if(qs.children[k]!==q)qs.insertBefore(q,qs.children[k]||null);k++;
+   const h=busto(p.vis,p.cor,p.sis);if(q._h!==h){q._h=h;q.firstChild.innerHTML=h;q.classList.remove('tem')}q.children[1].textContent=p.eu&&!solo?'Você':p.nome;q.children[2].innerHTML=p.mudo?ic('micx'):'';q.classList.toggle('fala',!p.mudo&&(VOZ.V.fala[p.id]||0)>ag);
+   if(EM3D[p.vis]&&L.length<4&&!f&&!falhou)L.push({id:p.id,quem:EM3D[p.vis],el:q,emo:p.emo,som:solo?som:p.fora?null:VOZ.som(p.id),perto:!((cheio||solo)&&n<3)});else q.classList.remove('tem')}
+  for(const i in Q)if(!vi[i]){Q[i].remove();delete Q[i]}
+  const eu3=l.find(p=>p.eu&&EM3D[p.vis]);el.querySelector('.emo').hidden=!eu3||f;el.querySelectorAll('.emo button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===emo));
+  if(L.length&&!p3&&!falhou)carrega();p3?.poe(L)};
+ /* girar com o dedo quando está grande */
+ let ax=0,aq='';qs.addEventListener('pointerdown',e=>{if(!cheio&&!solo)return;aq=e.target.closest('.qd')?.dataset.id||'';ax=e.clientX;if(aq)qs.setPointerCapture(e.pointerId)});qs.addEventListener('pointermove',e=>{if(!aq)return;p3?.gira(aq,(e.clientX-ax)*.009);ax=e.clientX});for(const t of['pointerup','pointercancel'])qs.addEventListener(t,()=>{aq=''});
+ const paraMic=()=>{fluxo?.getTracks().forEach(t=>t.stop());fluxo=null;som=null;const b=el.querySelector('.tv');if(b)b.innerHTML=ic('mic')+'Testar minha voz'};
+ const fim=()=>{paraMic();el.querySelector('.tv')?.remove();solo=null;emo='Normal';el.remove();pinta()};
+ return{el,pinta,
+  aqui(){if(solo)return;const s=$('#palcoaqui');if(s&&el.parentNode!==s)s.append(el);pinta()},
+  aberto:()=>(cheio||!!solo)&&el.isConnected,
+  sai(){if(solo)return fim();cheio=false;pinta()},
+  limpa(){cheio=false;if(!solo){emo='Normal';el.remove();pinta()}},
+  so(o){if(!EM3D[o.vis])return;solo=o;emo='Normal';$('#tela').append(el);const b=document.createElement('button');b.type='button';b.className='bt p tv';b.dataset.a='pvoz';b.innerHTML=ic('mic')+'Testar minha voz';el.append(b);pinta()},
+  async voz(){if(fluxo){paraMic();return pinta()}try{const m=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:true,autoGainControl:true}});if(!solo)return m.getTracks().forEach(t=>t.stop());fluxo=m;cx=cx||new(window.AudioContext||webkitAudioContext)();cx.resume();som=cx.createAnalyser();som.fftSize=2048;som.smoothingTimeConstant=0;cx.createMediaStreamSource(m).connect(som);el.querySelector('.tv').innerHTML=ic('micx')+'Parar de ouvir';pinta()}catch{aviso('O microfone não foi liberado. Permita nas configurações do celular.')}},
+  emo(n){emo=n;if(!solo)VOZ.emo(n);pinta();bip(520,.07,.04)},
+  cheio(){cheio=!cheio;pinta()},
+  fecha(){if(solo)return fim();if(cheio)cheio=false;else fechado=!fechado;pinta()},
+  _teste:{get p3(){return p3},Q}}})();
+const ACTP={emo(b){PALCO.emo(b.dataset.v)},pcheio(){PALCO.cheio()},pfecha(){PALCO.fecha()},pvoz(){PALCO.voz()},atu(){ATU.procura()},ver3d(){const o=S.chars[dr.id];if(o)PALCO.so(o)}};
