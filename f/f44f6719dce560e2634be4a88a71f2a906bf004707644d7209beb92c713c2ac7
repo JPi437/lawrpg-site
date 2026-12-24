@@ -4,21 +4,21 @@ const EM3D={[A0]:'kauan',[A0+1]:'rennan',[A0+2]:'bruno'},EMO=['Normal','Sério',
 const PALCO=(()=>{
  const el=document.createElement('section');el.className='palco';el.setAttribute('aria-label','Personagens na chamada');
  el.innerHTML=`<canvas aria-hidden="true"></canvas><div class="qs"></div><div class="emo" role="group" aria-label="Sua emoção">${EMO.map(e=>`<button type="button" data-a="emo" data-v="${e}">${e}</button>`).join('')}</div><button type="button" class="pq a" data-a="pcheio"></button><button type="button" class="pq b" data-a="pfecha"></button>`;
- const cv=el.firstChild,qs=el.querySelector('.qs'),Q={};let p3=null,vem=null,falhou=false,avisou=false,cheio=false,fechado=false,solo=null,emo='Normal',fluxo=null,som=null,cx=null,tp=0;
+ const cv=el.firstChild,qs=el.querySelector('.qs'),Q={};let p3=null,vem=null,falhou=false,avisou=false,cheio=false,fechado=false,solo=null,emo='Normal',fluxo=null,som=null,cx=null,tp=0,tv=0;
  const carrega=()=>vem??=new Promise((ok,no)=>{const s=document.createElement('script');s.src='lib/palco3d.js';s.onload=ok;s.onerror=no;document.head.append(s)}).then(()=>{p3=P3D.cria(cv,{url:n=>`img/3d/${n}.glb`,calmo,leve:S.perfil.fx==='leve',aoFalhar(){falhou=true;for(const k in Q)Q[k].classList.remove('tem');pinta();if(!avisou){avisou=true;aviso('Este celular ficou lento com o 3D, então voltei para os retratos.')}}});pinta()}).catch(e=>{console.warn('palco',e);falhou=true});
  const lista=()=>{if(solo)return[{id:'solo',eu:1,nome:solo.nome,vis:solo.vis,cor:solo.cor,sis:solo.sis,emo,som}];const v=VOZ.V;return v.dentro||v.fora?v.gente.map(p=>({...p,sis:sala?.sis,emo:p.eu?emo:p.emo})):[]};
- const pinta=()=>{const l=lista(),n=l.length,tem=l.some(p=>EM3D[p.vis]),on=!!solo||(n>0&&tem);el.hidden=!on;if(!on){cheio=false;p3?.poe([]);return}
-  const f=fechado&&!solo;el.classList.toggle('fechado',f);el.classList.toggle('cheio',(cheio||!!solo)&&!f);el.classList.toggle('solo',!!solo);el.style.setProperty('--n',n);el.dataset.n=Math.min(n,5);
+ const pinta=()=>{const l=lista(),n=l.length,tem=l.some(p=>EM3D[p.vis]),on=!!solo||n>0;el.hidden=!on;if(!on){cheio=false;$('#mz')?.classList.remove('rostos');p3?.poe([]);return}
+  const f=fechado&&!solo;el.classList.toggle('fechado',f);el.classList.toggle('cheio',(cheio||!!solo)&&!f);const voa=!cheio&&!solo;el.classList.toggle('voa',voa);$('#mz')?.classList.toggle('rostos',cheio&&!solo&&!f);el.dataset.a=voa?'pcheio':'';el.classList.toggle('solo',!!solo);el.style.setProperty('--n',n);el.dataset.n=Math.min(n,5);
   const a=el.querySelector('.a'),b=el.querySelector('.b');a.hidden=f||!!solo;a.innerHTML=ic(cheio?'encolhe':'amplia');a.setAttribute('aria-label',cheio?'Diminuir':'Ampliar');b.innerHTML=solo?ic('x'):f?ic('olho')+'Mostrar os personagens':ic('x');b.setAttribute('aria-label',solo?'Fechar':f?'Mostrar os personagens':'Esconder os personagens');
-  el.style.bottom=cheio&&!solo?($('.ba0')?.offsetHeight||0)+'px':'';
+
   const vi={};let k=0;const L=[],ag=performance.now();for(const p of l){vi[p.id]=1;let q=Q[p.id];if(!q){q=Q[p.id]=document.createElement('div');q.className='qd';q.dataset.id=p.id;q.innerHTML='<div class="qr"></div><b></b><i></i>'}if(qs.children[k]!==q)qs.insertBefore(q,qs.children[k]||null);k++;
-   const h=busto(p.vis,p.cor,p.sis);if(q._h!==h){q._h=h;q.firstChild.innerHTML=h;q.classList.remove('tem')}q.children[1].textContent=p.eu&&!solo?'Você':p.nome;q.children[2].innerHTML=p.mudo?ic('micx'):'';q.classList.toggle('fala',!p.mudo&&(VOZ.V.fala[p.id]||0)>ag);
-   if(EM3D[p.vis]&&L.length<4&&!f&&!falhou)L.push({id:p.id,quem:EM3D[p.vis],el:q,emo:p.emo,som:solo?som:p.fora?null:VOZ.som(p.id),perto:!((cheio||solo)&&n<3)});else q.classList.remove('tem')}
+   const h=busto(p.vis,p.cor,p.sis);if(q._h!==h){q._h=h;q.firstChild.innerHTML=h;q.classList.remove('tem')}q.children[1].textContent=p.eu&&!solo?'Você':p.nome;q.children[2].innerHTML=p.mudo?ic('micx'):'';{const fl=!p.mudo&&(VOZ.V.fala[p.id]||0)>ag;q.classList.toggle('fala',fl);if(fl)q._ate=ag+1500;const v=!voa||!p.eu&&(q._ate||0)>ag;if(v!==q._v){q._v=v;q.hidden=!v;if(v&&voa&&!calmo)q.animate([{transform:'scale(.2)',opacity:0},{transform:'scale(1.08)',opacity:1,offset:.7},{transform:'none'}],{duration:300})}if(voa&&v&&!fl){clearTimeout(tv);tv=setTimeout(pinta,Math.max(60,q._ate-ag+20))}}
+   if(EM3D[p.vis]&&L.length<4&&!f&&!falhou)L.push({id:p.id,quem:EM3D[p.vis],el:q,emo:p.emo,som:solo?som:p.fora?null:VOZ.som(p.id),perto:voa||!((cheio||solo)&&n<3)});else q.classList.remove('tem')}
   for(const i in Q)if(!vi[i]){Q[i].remove();delete Q[i]}
-  const eu3=l.find(p=>p.eu&&EM3D[p.vis]);el.querySelector('.emo').hidden=!eu3||f;el.querySelectorAll('.emo button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===emo));
+  const eu3=l.find(p=>p.eu&&EM3D[p.vis]);el.querySelector('.emo').hidden=!eu3||f||voa;el.querySelectorAll('.emo button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===emo));
   if(L.length&&!p3&&!falhou){if(solo||VOZ.pronta())carrega();else if(VOZ.V.dentro){clearTimeout(tp);tp=setTimeout(pinta,400)}}p3?.poe(L)};
  /* girar com o dedo quando está grande */
- let ax=0,aq='';qs.addEventListener('pointerdown',e=>{if(!cheio&&!solo)return;aq=e.target.closest('.qd')?.dataset.id||'';ax=e.clientX;if(aq)qs.setPointerCapture(e.pointerId)});qs.addEventListener('pointermove',e=>{if(!aq)return;p3?.gira(aq,(e.clientX-ax)*.009);ax=e.clientX});for(const t of['pointerup','pointercancel'])qs.addEventListener(t,()=>{aq=''});
+ let ax=0,aq='';qs.addEventListener('pointerdown',e=>{if(!cheio&&!solo)return;aq=e.target.closest('.qd')?.dataset.id||'';ax=TELA.ponto(e).x;if(aq)qs.setPointerCapture(e.pointerId)});qs.addEventListener('pointermove',e=>{if(!aq)return;const X=TELA.ponto(e).x;p3?.gira(aq,(X-ax)*.009);ax=X});for(const t of['pointerup','pointercancel'])qs.addEventListener(t,()=>{aq=''});
  const paraMic=()=>{fluxo?.getTracks().forEach(t=>t.stop());fluxo=null;som=null;const b=el.querySelector('.tv');if(b)b.innerHTML=ic('mic')+'Testar minha voz'};
  const fim=()=>{paraMic();el.querySelector('.tv')?.remove();solo=null;emo='Normal';el.remove();pinta()};
  return{el,pinta,
@@ -32,4 +32,4 @@ const PALCO=(()=>{
   cheio(){cheio=!cheio;pinta()},
   fecha(){if(solo)return fim();if(cheio)cheio=false;else fechado=!fechado;pinta()},
   _teste:{get p3(){return p3},Q}}})();
-const ACTP={emo(b){PALCO.emo(b.dataset.v)},pcheio(){PALCO.cheio()},pfecha(){PALCO.fecha()},pvoz(){PALCO.voz()},atu(){ATU.procura()},ver3d(){const o=S.chars[dr.id];if(o)PALCO.so(o)}};
+const ACTP={emo(b){PALCO.emo(b.dataset.v)},pcheio(){if(view==='sala')fechaGav();PALCO.cheio()},pfecha(){PALCO.fecha()},pvoz(){PALCO.voz()},atu(){ATU.procura()},ver3d(){const o=S.chars[dr.id];if(o)PALCO.so(o)}};
