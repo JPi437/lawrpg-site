@@ -1,3 +1,4 @@
+1.8.0  20261225054738  Login como primeira tela e sons novos, gravados de verdade
 1.7.0  20261225031153  Aprender a jogar: 8 aulas práticas em cada sistema, com duelo de treino guiado
 1.6.0  20261225022234  Níveis, perícias, condições, técnicas, votos, domínio, Sanidade, rituais, trilhas, subclasses, magias e testes contra a morte
 1.5.1  20261225012105  Ícones em 3D direto na sessão, com a boca mexendo em qualquer celular

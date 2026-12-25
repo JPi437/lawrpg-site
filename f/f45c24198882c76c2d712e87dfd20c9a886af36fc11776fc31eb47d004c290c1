@@ -3,11 +3,6 @@ let cenaDe='',F={x:0,y:0,R:60,W:0,H:0},ult=0,parado=0,jogo=null;
 const PECA={4:'50,6 96,90 4,90',6:'12,12 88,12 88,88 12,88',8:'50,3 95,50 50,97 5,50',10:'50,3 96,42 50,97 4,42',12:'50,3 95,36 78,92 22,92 5,36',100:'50,3 96,42 50,97 4,42'};
 const peleDe=()=>(DADOS[S.perfil.dado]||DADOS.sistema)[1];
 const fxH=FX.cria($('#po')),qH={q:null,ang:0};
-/* ---------- sons da rolagem ---------- */
-const chiado=(t,f,q,v,quando=0,f2)=>{if(!S.perfil.som)return;try{ac=ac||new(window.AudioContext||webkitAudioContext)();ac.resume();const n=ac.currentTime+quando,b=ac.createBuffer(1,ac.sampleRate*t,ac.sampleRate),d0=b.getChannelData(0);for(let i=0;i<d0.length;i++)d0[i]=(Math.random()*2-1)*(1-i/d0.length)**2;const s=ac.createBufferSource(),w=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;w.type='bandpass';w.Q.value=q;w.frequency.setValueAtTime(f,n);if(f2)w.frequency.exponentialRampToValueAtTime(f2,n+t);g.gain.value=v;s.connect(w).connect(g).connect(ac.destination);s.start(n)}catch{}};
-const batida=f=>{chiado(.07,2600+Math.random()*900,2.2,.5*f);chiado(.12,420,1.2,.6*f);bip(150,.09,.12*f,'sine')};
-const somFim=(s,q)=>{if(s==='jujutsu'){bip(90,.5,.2,'sine');chiado(.35,3800,3,.35,0,500);if(q>0)[0,.09,.18].forEach(t=>chiado(.12,5200,4,.4,t,900))}else if(s==='ordem'){[196,293,392].forEach((f,i)=>bip(f,1.1,.05,'sine',i*.02));bip(62,.5,.22,'sine');bip(58,.5,.18,'sine',.26)}else{chiado(.8,500,.7,.55,0,160);bip(110,.35,.14,'sine');[2200,2700,3300].forEach((f,i)=>bip(f,.12,.025,'triangle',.1+i*.06))}
- if(q>0)[523,659,784,1046].forEach((f,i)=>bip(f,.32,.06,'triangle',.12+i*.09));if(q<0)bip(120,.7,.14,'sawtooth',.05)};
 /* ---------- arremesso: três quiques, giro que freia e para na face certa ---------- */
 const QUI=[[0,.46,2.7],[.46,.74,1.05],[.74,.91,.34]];
 const altura=p=>{for(const[a,b,h]of QUI)if(p<b){const t=(p-a)/(b-a);return h*4*t*(1-t)}return 0};
@@ -21,7 +16,7 @@ const desenha=()=>{const cv=$('#d20'),s=sis(),w=cv.width;if(!D3){D2.desenha(cv,S
  if(parado>performance.now())br=1.2;
  D3.desenha(cv.getContext('2d'),w,w,[{f:20,q,x:0,y,z,brilho:br,sombra:0}],{sis:s,skin:peleDe(),u:qH.u*w/qH.l,luz,cor:fxH.S[s].cor})};
 const rola=()=>{if(jogo)return;const n=d(20)[0];if(!D3||calmo){D3?qH.q=D3.face(20,n).clone():D2.para(n);parado=performance.now()+4000;desenha();return fim(n)}
- jogo={n,p:0,t:performance.now(),l:novoLance(20,n,qH.q.clone(),1500,6)};$('#res').textContent='Rolando…';chiado(.3,900,1,.25,0,2400)};
+ jogo={n,p:0,t:performance.now(),l:novoLance(20,n,qH.q.clone(),1500,6)};$('#res').textContent='Rolando…';som('sacode',{v:.7})};
 const fim=n=>{const c=n===20?1:n===1?-1:0,s=sis();$('#res').textContent=n===20?'20 natural!':n===1?'1 natural. Foi mal…':'Você tirou '+n;$('#res').animate?.([{transform:'translateX(-50%) scale(1.5)'},{transform:'translateX(-50%)'}],{duration:320,easing:'cubic-bezier(.2,1.6,.4,1)'});if(!calmo){fxH.S[s].fim(F.x,F.y,F.R*1.1,c);FUNDO.clarao(fxH.S[s].cor,c>0?1.6:.8)}somFim(s,c);contaRol(n)};
 /* se o aparelho engasgar, a resolução dos efeitos desce sozinha */
 let peso=0,media=16,tq=0;const QL=[[1.5,2,1.5],[1.1,1.5,1.1],[.8,1.2,1],[.6,1,.75]];
@@ -57,7 +52,7 @@ const mostraDado=({tit,l,n,tot,det,f=20,sis:s0,ver,bom,fim:aoFim})=>{const e=$('
   if(!calmo&&fimJa)for(const p of P)if(melhor<0||p.i===melhor)fx.S[s].aura(...tela(p),r,dt,N>2&&melhor<0?.4:1);
   if(D3)D3.desenha(c3.getContext('2d'),c3.width,c3.height,L,{sis:s,skin:peleDe(),u:r*k,cy:cy*k,luz:fimJa?.35*Math.exp(-(t-(e._f=e._f||t))/500)*3+.12:.12,cor});fx.passo(dt);const h=fx.treme;e.style.transform=h>.4?`translate(${(Math.random()-.5)*h}px,${(Math.random()-.5)*h}px)`:'';
   if(pronto&&!fimJa)acaba();raf=requestAnimationFrame(g)};
- if(D3&&f!==20)P.forEach(p=>D3.prepara(s,p.f,peleDe(),p.rot||''));if(!D3||calmo)acaba();else chiado(.35,700,1,.25,0,2200);raf=requestAnimationFrame(t=>{u0=t;g(t)})};
-const contaRol=n=>{S.perfil.rol++;if(n===20)S.perfil.n20++;poePerfil()};
+ if(D3&&f!==20)P.forEach(p=>D3.prepara(s,p.f,peleDe(),p.rot||''));if(!D3||calmo)acaba();else som('sacode');raf=requestAnimationFrame(t=>{u0=t;g(t)})};
+const contaRol=n=>{if(sala?.local&&view==='sala')return;S.perfil.rol++;if(n===20)S.perfil.n20++;poePerfil()};
 /* fontes prontas antes de entalhar os números */
 const ligaDados=async()=>{try{await Promise.race([Promise.all(['800 60px "Shippori Mincho B1"','700 60px Oswald','700 60px Almendra'].map(x=>document.fonts.load(x,'0123456789'))),new Promise(r=>setTimeout(r,2500))])}catch{}iniciaD3();if(D3){D3.prepara(sis(),20,peleDe());mede();$('#dado').classList.add('tem3d');const L=Object.keys(SIS).filter(x=>x!==sis()),p=()=>{const x=L.shift();if(x){D3.prepara(x,20,peleDe());setTimeout(p,1200)}};setTimeout(p,2600)}else $('#dado').classList.add('tem3d')};

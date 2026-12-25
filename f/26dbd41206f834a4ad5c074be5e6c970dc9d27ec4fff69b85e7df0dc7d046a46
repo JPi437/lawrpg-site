@@ -7,19 +7,19 @@ const FORM={...FORMS,...FORMC,...FORMH,...FORML,
  item(){const o=meuChar(),t=(dr.item||'').trim();if(!o||!t)return;dr.item='';document.activeElement?.blur();por('chars',{...o,itens:[...(o.itens||[]),t].slice(-60),em:Date.now()});redesenha()}
 };
 /* o personagem aberto agora: na ficha ou na sessão */
-const meuChar=()=>S.chars[view==='sala'?eu0()?.cid:dr.id];
+const meuChar=()=>fichaD(view==='sala'?eu0()?.cid:dr.id);
 const redesenha=()=>{if(view==='sala'){const p=$('#p-ficha');if(p)p._h='';atualiza()}else mostra()};
 let certeza=0;
 const pulo=(f,v)=>{if(!calmo)document.querySelectorAll(`#tela [data-f="${f}"]`).forEach(b=>{if(b.dataset.v===String(v))b.animate([{transform:'scale(.95)'},{transform:'scale(1.03)'},{transform:'none'}],{duration:240})})};
 const passoDe=n=>{dr.p=n;mostra(1);$('#tela').scrollTop=0};
-const ACT={...ACTS,...ACTC,...ACTP,...ACTH,...ACTL,...ACTE,
- volta(b){if(view==='evoluir'){dr={id:dr.id};return vai('ficha')}if(view==='montar'){if(dr.p>0)return passoDe(dr.p-1);const v=dr.volta;if(v){dr=v;return vai('entrar')}if(dr.o.id){dr={id:dr.o.id};return vai('ficha')}dr={};return vai('personagens')}dr={};const l=lendo;if(l&&view!==l.w){lendo=null;vai(l.w,l.w==='conta'?{modo:l.g.modo}:{});dr=l.g;return}vai(b.dataset.v)},
- op(b){let v=b.dataset.v;const f=b.dataset.f;if(f==='filtro'){par.f=v;mostra();seq();$('.gr').classList.add('dist');return pulo(f,v)}if(f==='vis')v=+v;if(f==='som')v=v==='true';
+const ACT={...ACTS,...ACTC,...ACTP,...ACTH,...ACTL,...ACTE,...ACTT,
+ volta(b){if(view==='sala'&&sala?.local){const s=sala.sis;dr={sis:s};return vai('tutorial')}if(view==='aula'){dr={sis:dr.sis};return vai('tutorial')}if(view==='tutorial'){dr={};return vai('sistemas')}if(view==='evoluir'){dr={id:dr.id};return vai('ficha')}if(view==='montar'){if(dr.p>0)return passoDe(dr.p-1);const v=dr.volta;if(v){dr=v;return vai('entrar')}if(dr.guia){dr={sis:dr.guia};return vai('tutorial')}if(dr.o.id){dr={id:dr.o.id};return vai('ficha')}dr={};return vai('personagens')}dr={};const l=lendo;if(l&&view!==l.w){lendo=null;vai(l.w,l.w==='conta'?{modo:l.g.modo}:{});dr=l.g;return}vai(b.dataset.v)},
+ op(b){let v=b.dataset.v;const f=b.dataset.f;if(f==='filtro'){par.f=v;mostra();seq();$('.gr').classList.add('dist');return pulo(f,v)}if(f==='vis')v=+v;if(f==='som'){S.perfil.amb=v!=='efeitos';v=v!=='false'}
   if(view==='perfil'){S.perfil[f]=v;poePerfil();if(f==='fx'){peso=0;mede()}if(f==='dado')setTimeout(()=>{D3?.prepara(sis(),20,peleDe());desenha()},60)}else if(view==='montar'){const o=dr.o;if(f==='sis'&&v!==o.sis){o.cls='';o.att={};for(const k of CAMPOS)delete o[k]}if(f==='cls'&&v!==o.cls){o.att={};for(const k of CAMPOS)if(!['ori','esp','ant','bm','b2','b1','niv'].includes(k))delete o[k]}o[f]=v}else dr[f]=v;if(view==='sala'){forca();return}mostra();pulo(f,v)},
  max(b){dr.max=Math.max(1,Math.min(8,dr.max+ +b.dataset.v));mostra()},
  at(b){const o=dr.o,k=b.dataset.k,v=b.dataset.v;o.att={...o.att,[k]:base0(o,k)+ +v};mostra();const n=$(`#tela [data-k="${k}"][data-v="${v}"]`);if(n&&!n.disabled)n.focus({preventScroll:true})},
- reco(){const o=dr.o,s=SIS[o.sis];o.att=Object.fromEntries(s.att.map((a,i)=>[a,s.rec[o.cls][i]]));mostra();bip(560,.12);if(!calmo)document.querySelectorAll('.at output').forEach((e,i)=>e.animate([{transform:'scale(1.5)'},{transform:'none'}],{duration:260,delay:i*40}))},
- segue(){if(falta())return;const P=passos();if(dr.p<P.length-1){bip(480,.09);return passoDe(dr.p+1)}const o=dr.o,id=o.id||novoId();por('chars',{...o,nome:o.nome.trim(),id,itens:o.itens||[...INICIO[o.sis]],em:Date.now()});[523,659,784].forEach((f,i)=>bip(f,.2,.06,'triangle',i*.08));const v=dr.volta;if(v){dr={...v,ch:id};vai('entrar')}else{dr={id};vai('ficha')}},
+ reco(){const o=dr.o,s=SIS[o.sis];o.att=Object.fromEntries(s.att.map((a,i)=>[a,s.rec[o.cls][i]]));mostra();som('sacode',{v:.5});if(!calmo)document.querySelectorAll('.at output').forEach((e,i)=>e.animate([{transform:'scale(1.5)'},{transform:'none'}],{duration:260,delay:i*40}))},
+ segue(){if(falta())return;const P=passos();if(dr.p<P.length-1){som('abre');return passoDe(dr.p+1)}const o=dr.o,id=o.id||novoId();por('chars',{...o,nome:o.nome.trim(),id,itens:o.itens||[...INICIO[o.sis]],em:Date.now()});som('feito',{fixo:1});const v=dr.volta,gu=dr.guia;if(gu)feitaT(gu,'criar');if(v){dr={...v,ch:id};vai('entrar')}else{dr={id};vai('ficha');if(gu)setTimeout(()=>aviso('Seu personagem está pronto! Volte em Sistemas para continuar o tutorial.'),1900)}},
  irPers(){dr={};vai('personagens')},
  novo(b){const v=dr.t==='entrar'?dr:null,s=b.dataset.v;dr={t:'montar',p:0,volta:v,fixo:!!s,o:{id:'',nome:'',sis:SIS[s]?s:sis(),cls:'',vis:A0,cor:CORES[0],att:{},itens:null}};vai('montar')},
  abre(b){dr={id:b.dataset.v};vai('ficha')},
@@ -31,10 +31,10 @@ const ACT={...ACTS,...ACTC,...ACTP,...ACTH,...ACTL,...ACTE,
  tiraItem(b){const o=meuChar();por('chars',{...o,itens:o.itens.filter((_,i)=>i!==+b.dataset.v),em:Date.now()});redesenha()},
  pega(b){dr.ch=b.dataset.v;mostra()},outro(){dr={};mostra(1)},
  async entra(b){const s=dr.s,c=S.chars[dr.ch];if(!c)return;b.disabled=true;try{const r=db.collection('sessoes/'+s.id+'/jogadores'),l=await r.get(),ja=l.docs.find(x=>x.id===eu);if(l.docs.length>=s.max&&!ja){aviso('A sessão está cheia.');return mostra()}await r.doc(eu).set({...pacote(c),em:ja?.data().em||Date.now()});por('sess',{id:s.id,nome:s.nome,sis:s.sis,papel:'jogador',em:Date.now()});abreSala(s.id)}catch(e){erro(e,'Não deu para entrar. Tente de novo.');if(view==='entrar')mostra()}},
- usa(b){const v=b.dataset.v;if(v===sis())return;corte(()=>{S.perfil.sis=v;poePerfil();D3?.prepara(v,20,peleDe());tema();document.querySelectorAll('.si .bt').forEach(x=>{const m=x.dataset.v===sis();x.className='bt '+(m?'':'p');x.textContent=m?'Em uso no menu':'Usar no menu'})},1,0,v)},
+ usa(b){const v=b.dataset.v;if(v===sis())return;corte(()=>{S.perfil.sis=v;poePerfil();D3?.prepara(v,20,peleDe());tema();document.querySelectorAll('.si [data-a=usa]').forEach(x=>{const m=x.dataset.v===sis();x.className='bt';x.textContent=m?'Em uso no menu':'Usar no menu'})},1,0,v)},
  anda(b){const c=$('#car'),w=c.querySelector('.si').offsetWidth+14;c.scrollBy({left:w*b.dataset.v,behavior:calmo?'auto':'smooth'})}
 };
-$('#tela').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||indo||b.disabled)return;bip(340);const a=b.dataset.a;if(certeza!==b)certeza=0;ACT[a](b)});
+$('#tela').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||indo||b.disabled)return;const a=b.dataset.a,t0=performance.now();if(certeza!==b)certeza=0;ACT[a](b);if(somT<t0)som('toque')});
 $('#tela').addEventListener('submit',e=>{e.preventDefault();if(!indo)FORM[e.target.dataset.f]?.(e.target.querySelector('.bt.p'))});
 let tc=0;$('#tela').addEventListener('change',e=>{const c=e.target.dataset.c;if(c)dr[c]=e.target.checked});
 $('#tela').addEventListener('input',e=>{const i=e.target.dataset.i,v=e.target.value;if(!i)return;
@@ -45,11 +45,11 @@ $('#tela').addEventListener('input',e=>{const i=e.target.dataset.i,v=e.target.va
  else{dr[i]=i==='cod'?v.toUpperCase():v;if(i==='sn')poeNotas()}});
 const its=[...document.querySelectorAll('.it')],marca=b=>its.forEach(i=>i.classList.toggle('on',i===b));
 its.forEach(b=>{b.addEventListener('focus',()=>marca(b));b.addEventListener('pointerenter',()=>marca(b))});
-$('#home nav').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b||indo)return;const g=b.dataset.go;bip(380);if(g==='sessao'){marca(b);const s=$('#sub');b.setAttribute('aria-expanded',s.classList.toggle('ab'));return}(b.closest('#sub')?its[0]:b).classList.add('vai');dr={};vai(g)});
+$('#home nav').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b||indo)return;const g=b.dataset.go;som(g==='sessao'?'abre':'toque');if(g==='sessao'){marca(b);const s=$('#sub');b.setAttribute('aria-expanded',s.classList.toggle('ab'));return}(b.closest('#sub')?its[0]:b).classList.add('vai');dr={};vai(g)});
 $('#dado').addEventListener('click',rola);
 addEventListener('keydown',e=>{if(indo)return;if(!$('#rol').hidden){if(e.key==='Escape'||e.key==='Enter')$('#rol').onclick?.();return}if(/INPUT|TEXTAREA/.test(e.target.tagName))return;if(view){if(e.key==='Escape')PALCO.aberto()?PALCO.sai():recua()||$('#tela .vo').click();else if(view==='sistemas'&&/Arrow(Left|Right)/.test(e.key))ACT.anda({dataset:{v:e.key==='ArrowLeft'?-1:1}});return}const s={ArrowDown:1,ArrowUp:-1}[e.key];if(!s)return;e.preventDefault();const l=[...document.querySelectorAll('#home nav button')].filter(b=>!b.closest('#sub:not(.ab)')),i=l.indexOf(document.activeElement);l[(i+s+l.length)%l.length].focus()});
 const daHash=()=>{const h=location.hash.slice(1);return TELAS[h]&&!FUNDAS.includes(h)?h:''};
 addEventListener('hashchange',()=>{const h=daHash();if(FUNDAS.includes(view)&&!h)return;if(h!==view){dr={};vai(h)}});
 let tr=0,lw=innerWidth;addEventListener('resize',()=>{clearTimeout(tr);tr=setTimeout(()=>{if(view==='sala'||innerWidth===lw&&view)return;lw=innerWidth;mede();FUNDO.troca(cenaDe);if(view==='sistemas')cartoes()},120)});
-tema();if(daHash()&&!['conta','termos','privacidade'].includes(daHash()))vai(daHash(),{},1);else if(!calmo)chegou();
+tema();if(daHash()&&!['conta','termos','privacidade'].includes(daHash()))vai(daHash(),{},1);else if(!INI.comeca()&&!calmo)chegou();
 requestAnimationFrame(gira);ligaDados();

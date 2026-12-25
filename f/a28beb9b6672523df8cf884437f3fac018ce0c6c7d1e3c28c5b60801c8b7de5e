@@ -1,0 +1,36 @@
+/* Boas-vindas: a primeira tela de quem abre o jogo pela primeira vez (ou saiu da conta).
+   O dado do menu continua atrás, vivo; o painel troca de passo com movimento. Quem já entrou nunca vê. */
+const INI=(()=>{const CH='lawrpgJa',e=$('#ini');let on=false,passo='',volta='',tEsp=0;
+ const ja=()=>{try{return!!localStorage.getItem(CH)}catch{return true}},marca=()=>{try{localStorage.setItem(CH,'1')}catch{}};
+ const campo=(id,n,t,x='')=>`<div><label for="i_${id}">${n}</label><input id="i_${id}" data-i="${id}" type="${t}" value="${esc(dr[id]||'')}" ${x}></div>`;
+ const topo=(t,s)=>`<div class="tp"><button type="button" class="vo" data-i-a="menu" aria-label="Voltar">${ic('volta')}</button><h2>${t}</h2></div>${s?`<p>${s}</p>`:''}`;
+ const ok=t=>`<label class="ck"><input type="checkbox" data-c="ok" ${dr.ok?'checked':''}><span>${t} <button type="button" class="lk" data-i-a="termos">Termos de uso</button> e a <button type="button" class="lk" data-i-a="privacidade">Política de privacidade</button>.</span></label>`;
+ const P={
+  espera:()=>'<p class="es" role="status">Conectando…</p>',
+  menu:()=>`<h2>Sua mesa de RPG começa aqui</h2><button type="button" class="bt p" data-i-a="criar">Criar conta</button><button type="button" class="bt" data-i-a="entrar">Já tenho conta</button><button type="button" class="bt d" data-i-a="visita">Jogar como visitante</button>${navigator.onLine===false?'<button type="button" class="bt d" data-i-a="depois">Sem internet: entrar depois</button>':''}`,
+  criar:()=>topo('Criar conta')+campo('email','E-mail','email','inputmode="email" autocomplete="email" maxlength="120"')+campo('senha','Senha','password','autocomplete="new-password" maxlength="80" placeholder="6 letras ou números, no mínimo"')+ok('Li e aceito os')+'<button class="bt p">Criar conta</button>',
+  entrar:()=>topo('Entrar')+campo('email','E-mail','email','inputmode="email" autocomplete="email" maxlength="120"')+campo('senha','Senha','password','autocomplete="current-password" maxlength="80"')+'<button class="bt p">Entrar</button><button type="button" class="bt d" data-i-a="esqueci">Esqueci a senha</button>',
+  visita:()=>topo('Jogar como visitante','Entra na hora, sem e-mail. Se você desinstalar o app, as fichas se perdem. Dá para guardar com e-mail depois, no Perfil.')+ok('Li e aceito os')+'<button class="bt p">Entrar como visitante</button>',
+  nome:()=>`<h2>Como quer ser chamado?</h2><p>É o nome que os outros vão ver na mesa.</p><div><label for="i_apelido">Apelido</label><input id="i_apelido" data-i="apelido" maxlength="24" autocomplete="nickname" value="${esc(dr.apelido||'')}"></div><button class="bt p">Começar</button>`,
+  texto:()=>topo(TEXTO[dr.tx][0])+`<div class="tx">${TEXTO[dr.tx][1]}${contato()}</div>`};
+ const vaiP=(p,dir=1)=>{const f=()=>{passo=p;e.dataset.p=p;e.innerHTML=`<form>${P[p]()}</form>`;e.scrollTop=0;if(!calmo)[...e.firstChild.children].forEach((x,i)=>x.animate([{opacity:0,transform:dir?`translateX(${dir*46}px)`:'translateY(26px)'},{opacity:1,transform:'none'}],{duration:340,delay:i*48,easing:'cubic-bezier(.2,.9,.25,1)',fill:'backwards'}))};
+  const a=e.firstChild;if(!a||calmo||!passo||passo==='espera')return f();a.animate([{opacity:1,transform:'none'},{opacity:0,transform:`translateX(${dir*-46}px)`}],{duration:150,easing:'ease-in',fill:'forwards'}).onfinish=f};
+ const abre=()=>{on=true;dr={t:'conta',modo:'',email:'',senha:'',ok:false};passo='';document.body.classList.add('ini');e.hidden=false;$('#home nav').inert=true;mede();if(!calmo)$('#home header').animate([{opacity:0,transform:'translateY(-18px) scale(.92)'},{opacity:1,transform:'none'}],{duration:620,easing:'cubic-bezier(.2,.9,.25,1)'});
+  if(sabeConta)return eu?fim():vaiP('menu',0);vaiP('espera',0);clearTimeout(tEsp);tEsp=setTimeout(()=>on&&passo==='espera'&&vaiP('menu',0),6000)};
+ const fim=()=>{if(!on)return;on=false;marca();clearTimeout(tEsp);const f=()=>{e.hidden=true;e.innerHTML='';document.body.classList.remove('ini');$('#home nav').inert=false;dr={};mede();conta();chegou()};if(calmo)return f();som('tela');e.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(40px)'}],{duration:260,easing:'ease-in'}).onfinish=f};
+ const entrei=novo=>{$('#av').hidden=true;if(novo&&!S.perfil.nome){dr={apelido:(au.currentUser?.email||'').split('@')[0].replace(/[._-]+/g,' ').replace(/\d+$/,'').trim().slice(0,24)};som('ok');vaiP('nome')}else{som('ok');fim()}};
+ const F={
+  async conta(b){const m=passo,v=dr;v.modo=m;await FORMC.conta(b);if(on&&eu||on&&au.currentUser)entrei(m==='criar')},
+  async visita(b){await ACTC.visita(b);if(on&&au.currentUser)entrei(true)},
+  nome(){const n=(dr.apelido||'').trim();if(!n){$('#i_apelido').focus();return aviso('Escreva um apelido.')}S.perfil.nome=n;poePerfil();fim()}};
+ const A={menu(){if(passo==='texto'){const p=volta;return vaiP(p,-1)}vaiP('menu',-1)},criar(){vaiP('criar')},entrar(){vaiP('entrar')},visita(){vaiP('visita')},depois(){fim()},esqueci(){ACTC.esqueci()},termos(){volta=passo;dr.tx='termos';vaiP('texto')},privacidade(){volta=passo;dr.tx='privacidade';vaiP('texto')}};
+ e.addEventListener('click',x=>{const b=x.target.closest('[data-i-a]');if(!b)return;x.preventDefault();som(b.dataset.iA==='menu'?'fecha':'toque');A[b.dataset.iA]()});
+ e.addEventListener('submit',x=>{x.preventDefault();const b=e.querySelector('.bt.p');if(b.disabled)return;som('toque');document.activeElement?.blur();passo==='visita'?F.visita(b):passo==='nome'?F.nome():F.conta(b)});
+ e.addEventListener('input',x=>{const i=x.target.dataset.i;if(i)dr[i]=x.target.value});e.addEventListener('change',x=>{if(x.target.dataset.c)dr.ok=x.target.checked});
+ addEventListener('online',()=>on&&passo==='menu'&&vaiP('menu',0));addEventListener('offline',()=>on&&passo==='menu'&&vaiP('menu',0));
+ return{get on(){return on},comeca(){if(on||!nuvem||eu||ja())return false;abre();return true},
+  /* o servidor respondeu quem é a pessoa */
+  soube(){if(eu)marca();if(!on||ocupado||passo==='nome')return;if(eu)fim();else if(passo==='espera')vaiP('menu',0)},
+  esquece(){try{localStorage.removeItem(CH)}catch{}},
+  /* botão voltar do celular */
+  recua(){if(!on||['menu','espera','nome'].includes(passo))return false;A.menu();return true}}})();
