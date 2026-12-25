@@ -1,5 +1,0 @@
-/* ligação com o Android: botão voltar, tela acesa na sessão, compartilhar */
-const NAT=window.Capacitor?.isNativePlatform?.()?window.Capacitor.Plugins||{}:{};
-NAT.App?.addListener('backButton',()=>{if(indo)return;if(!$('#rol').hidden)return $('#rol').onclick?.();if(PALCO.aberto())return PALCO.sai();if(recua()||INI.recua())return;if(view){const v=$('#tela .vo');if(v)return v.click()}if($('#sub').classList.contains('ab'))return its[0].click();NAT.App.exitApp()});
-let acesa=false;setInterval(()=>{const q=view==='sala';if(q===acesa)return;acesa=q;(q?NAT.KeepAwake?.keepAwake():NAT.KeepAwake?.allowSleep())?.catch?.(()=>{})},1500);
-const convida=async()=>{const t=`Entra na minha sessão "${sala.nome}" no LawRPG (${SIS[sala.sis]?.nome||''}). Código: ${sala.id}`;try{if(NAT.Share)await NAT.Share.share({text:t,dialogTitle:'Convidar jogadores'});else if(navigator.share)await navigator.share({text:t});else{await navigator.clipboard.writeText(t);aviso('Convite copiado.')}}catch{}};
