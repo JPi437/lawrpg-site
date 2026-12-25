@@ -60,11 +60,14 @@
 <script src="js/poderes-jujutsu.js"></script>
 <script src="js/poderes-ordem.js"></script>
 <script src="js/poderes-dnd.js"></script>
+<script src="js/bestiario-arte.js"></script>
+<script src="js/bestiario-dnd.js"></script>
 <script src="js/poderes-cthulhu.js"></script>
 <script src="js/turno.js"></script>
 <script src="js/luta.js"></script>
 <script src="js/hud.js"></script><script src="js/visao.js"></script>
 <script src="js/evolui.js"></script>
+<script src="js/bestiario.js"></script>
 <script src="js/modelos.js"></script>
 <script src="js/editor.js"></script>
 <script src="js/comunidade.js"></script>
