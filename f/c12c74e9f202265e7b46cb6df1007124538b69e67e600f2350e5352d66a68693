@@ -1,0 +1,76 @@
+/* Motor das regras: nível, perícias, traços e condições. Os dados de cada sistema ficam em poderes-<sistema>.js.
+   Traço = [nível, nome, texto, somas, habilidades]. Somas (m):
+   def, rd (tira do dano recebido), pv, pvn (por nível), pe, pen, san, des (quadrados a mais por turno), ini (dado na iniciativa),
+   atq e atqC (acerto; C = corpo a corpo), dado e dadoC (d20 a mais, ou vantagem no D&D), dn, dnC, dnT (dano; T = técnica ou magia), dT (d6 a mais na técnica),
+   dC (dado a mais no corpo a corpo), dt, crit e critT (crítico com menos), custo (energia a menos), curaD, curaN, perf (ignora RD), atqs (ataques por ação),
+   acx (ação a mais), vida1 (uma vez por combate fica com 1), resF (metade do dano físico), vs e vsC (dado a mais para quem ataca), nao (não age), mov (multiplica o andar), sem (sem técnica),
+   at (atributos), pt, inv, invG, invD, reg (vida por turno), exec (dano a mais em quem está quase caindo), fur (dano extra uma vez por turno), per (bônus em perícias) */
+const NIV=o=>Math.max(1,Math.min(20,Math.round(Number(o?.niv))||1));
+const rotN=(s,n)=>eCt(s)?n<2?'Primeiro caso':`${n-1} caso${n>2?'s':''} resolvido${n>2?'s':''}`:s==='ordem'?`NEX ${n>19?99:n*5}%`:`Nível ${n}`;
+const PODER={};/* PODER[sistema]={tracos(o,n),escolhas(o,n),habs(o,n),aum:[níveis que dão atributo],maxA} */
+const vb=(o,a)=>base0(o,a)+(Number(o.mais?.[a])||0)+(bon(o)[a]||0);
+const CAMPOS=['ori','esp','ant','bm','b2','b1','habs','niv','mais','per','tri','tal','tec','tecN','tecH','dom','votos','arm','esc','mag','truq','rit','oc','pi','gan','marc','arms','feit','myt','rolA','sor','bio'];
+const memo=new Map(),lembra=(k,f)=>{if(memo.has(k))return memo.get(k);if(memo.size>300)memo.clear();const v=f();memo.set(k,v);return v};
+const chaveO=o=>JSON.stringify([o.sis,o.cls,o.att,...CAMPOS.filter(k=>k!=='habs').map(k=>o[k]??0)]);
+/* personagem com as escolhas que faltam preenchidas pelo recomendado (só as que a pessoa nunca mexeu) */
+const comp=o=>{const P=PODER[o?.sis];if(!P||!o.cls)return o||{};if(P.comp)return{...o,...lembra('c'+chaveO(o),()=>P.comp(o))};const f=lembra('c'+chaveO(o),()=>{const x={};let q={...o};for(let i=0;i<30;i++){const s=P.escolhas(q,NIV(q)).find(e=>e.k!=='mais'&&q[e.k]==null&&e.k!=='tecH');if(!s)break;x[s.k]=recom(s);q={...q,[s.k]:x[s.k]}}return x});return{...o,...f}};
+const recom=s=>{if(s.vazio)return s.um?'':[];const l=s.ops.filter(p=>p.ok!==false).slice(0,s.max).map(p=>p.v);if(s.um)return l[0]??'';const rp=s.ops.filter(p=>p.rep&&p.ok!==false).pop();while(rp&&l.length<s.max)l.push(rp.v);return l};
+const escolhasDe=o=>{const P=PODER[o.sis];return P&&o.cls?P.escolhas(comp(o),NIV(o)):[]};
+const usadosEm=(o,s)=>{const c=comp(o);return s.pc||s.hist?1:s.k==='mais'?Object.values(o.mais||{}).reduce((a,b)=>a+b,0):s.um?(c[s.k]?1:0):(c[s.k]||[]).length};
+const faltamE=o=>!PODER[o?.sis]||!o.cls?[]:escolhasDe(o).filter(s=>!s.livre&&usadosEm(o,s)<Math.min(s.max,s.k==='mais'?99:s.ops.filter(p=>p.ok!==false||(comp(o)[s.k]||[]).includes?.(p.v)).length));
+const tracos=o=>{const P=PODER[o?.sis];if(!P||!o.cls)return[];return lembra('t'+chaveO(o),()=>{const c=comp(o),n=NIV(o);return P.tracos(c,n).filter(t=>t&&t[0]<=n)})};
+const somaM=(a,b)=>{for(const k in b||{}){const v=b[k];if(k==='dC'||k==='fur'||k==='furF'||k==='exec'){if(v)(a[k]=a[k]||[]).push(...[].concat(v))}else if(k==='at'){a.at=a.at||{};for(const x in v)a.at[x]=(a.at[x]||0)+v[x]}else if(k==='atqs')a.atqs=Math.max(a.atqs||1,v);else if(k==='mov')a.mov=Math.min(a.mov??1,v);else if(typeof v==='number')a[k]=(a[k]||0)+v;else a[k]=v}return a};
+const soma=o=>PODER[o?.sis]&&o.cls?lembra('s'+chaveO(o),()=>tracos(o).reduce((a,t)=>somaM(a,t[3]),{})):{};
+
+/* ---------- perícias ---------- */
+const PER={
+ jujutsu:{Acrobacia:1,Atletismo:0,'Controle de Energia':5,Diplomacia:4,Enganação:4,Feitiçaria:3,Fortitude:2,Furtividade:1,Iniciativa:1,Intimidação:4,Intuição:4,Investigação:3,Luta:0,Medicina:3,Percepção:4,Pontaria:1,Reflexos:1,Sobrevivência:3,Tática:3,Tecnologia:3,Vontade:4},
+ ordem:{Acrobacia:0,Adestramento:3,Artes:3,Atletismo:1,Atualidades:2,Ciências:2,Crime:0,Diplomacia:3,Enganação:3,Fortitude:4,Furtividade:0,Iniciativa:0,Intimidação:3,Intuição:3,Investigação:2,Luta:1,Medicina:2,Ocultismo:2,Percepção:3,Pilotagem:0,Pontaria:0,Profissão:2,Reflexos:0,Religião:3,Sobrevivência:2,Tática:2,Tecnologia:2,Vontade:3},
+ dnd:{Acrobacia:1,Arcanismo:3,Atletismo:0,Atuação:5,Enganação:5,Furtividade:1,História:3,Intimidação:5,Intuição:4,Investigação:3,'Lidar com Animais':4,Medicina:4,Natureza:3,Percepção:4,Persuasão:5,Prestidigitação:1,Religião:3,Sobrevivência:4}
+};
+const PERQ={/* quantas e quais primeiro, por classe */
+ jujutsu:{Lutador:[5,'Luta,Fortitude,Atletismo,Reflexos,Percepção,Intimidação'],Especialista:[6,'Feitiçaria,Controle de Energia,Percepção,Vontade,Investigação,Reflexos'],Controlador:[6,'Controle de Energia,Tática,Feitiçaria,Percepção,Vontade,Furtividade'],Suporte:[7,'Medicina,Vontade,Feitiçaria,Percepção,Intuição,Diplomacia,Reflexos'],Restringido:[6,'Luta,Atletismo,Percepção,Reflexos,Fortitude,Furtividade']},
+ ordem:{Combatente:[5,'Luta,Fortitude,Pontaria,Reflexos,Percepção,Atletismo'],Especialista:[9,'Investigação,Percepção,Pontaria,Reflexos,Furtividade,Tecnologia,Crime,Medicina,Intuição,Vontade'],Ocultista:[7,'Ocultismo,Vontade,Investigação,Percepção,Religião,Intuição,Medicina,Reflexos']},
+ dnd:{Bárbaro:[4,'Atletismo,Percepção,Sobrevivência,Intimidação'],Bardo:[5,'Atuação,Persuasão,Enganação,Percepção,Intuição'],Bruxo:[4,'Arcanismo,Enganação,Intimidação,Investigação'],Clérigo:[4,'Religião,Medicina,Intuição,Persuasão'],Druida:[4,'Natureza,Percepção,Sobrevivência,Medicina'],Feiticeiro:[4,'Arcanismo,Persuasão,Enganação,Intuição'],Guerreiro:[4,'Atletismo,Percepção,Intimidação,Sobrevivência'],Ladino:[6,'Furtividade,Prestidigitação,Percepção,Acrobacia,Investigação,Enganação'],Mago:[4,'Arcanismo,História,Investigação,Intuição'],Monge:[4,'Acrobacia,Furtividade,Percepção,Intuição'],Paladino:[4,'Atletismo,Persuasão,Religião,Intuição'],Patrulheiro:[5,'Percepção,Furtividade,Sobrevivência,Natureza,Atletismo']}
+};
+const PERT={Acrobacia:'Equilíbrio, saltos e escapar de agarrões.',Atletismo:'Correr, escalar, nadar e empurrar.',Percepção:'Notar o que está escondido.',Furtividade:'Andar sem ser visto nem ouvido.',Investigação:'Achar pistas e ligar os pontos.',Intuição:'Perceber mentira e intenção.',Medicina:'Tratar feridos e entender corpos.',Enganação:'Mentir e disfarçar.',Intimidação:'Assustar para conseguir algo.',Diplomacia:'Convencer na conversa.',Persuasão:'Convencer na conversa.',Vontade:'Resistir a medo e controle da mente.',Reflexos:'Escapar de explosões e armadilhas.',Fortitude:'Aguentar veneno, dor e cansaço.',Iniciativa:'Agir antes dos outros no combate.',Luta:'Acertar golpes corpo a corpo.',Pontaria:'Acertar de longe.',Feitiçaria:'Entender técnicas e maldições.','Controle de Energia':'Usar e sentir energia amaldiçoada.',Ocultismo:'Entender o paranormal e conjurar com segurança.',Arcanismo:'Entender magia e itens mágicos.',Religião:'Deuses, ritos e símbolos.',Tática:'Ler o campo de batalha.',Tecnologia:'Computadores, câmeras e aparelhos.',Crime:'Arrombar, furtar e sabotar.',Sobrevivência:'Rastrear e se virar na natureza.',Natureza:'Plantas, bichos e clima.',História:'Lembrar de reinos, guerras e lendas.',Prestidigitação:'Truques de mão e furtos.',Atuação:'Cantar, tocar e representar.',Artes:'Criar e se apresentar.',Ciências:'Biologia, química e física.',Atualidades:'Notícias, esportes e fofocas.',Adestramento:'Lidar com animais.','Lidar com Animais':'Acalmar e guiar animais.',Pilotagem:'Dirigir carros, motos e barcos.',Profissão:'O seu trabalho do dia a dia.'};
+const grau=n=>n>=14?15:n>=7?10:5;
+const profD=o=>o.sis==='dnd'?2+Math.floor((NIV(o)-1)/4):grau(NIV(o));
+const attPer=(s,p)=>SIS[s].att[PER[s]?.[p]??0];
+const treina=(o,p)=>(comp(o).per||[]).includes(p);
+const bonPer=(o,p)=>(treina(o,p)?profD(o)*(o.sis==='dnd'&&o.cls==='Ladino'&&(comp(o).per||[]).indexOf(p)<2?2:1):0)+(soma(o).per||0);
+const nPer=o=>{const q=PERQ[o.sis]?.[o.cls];return q?q[0]+(o.sis==='dnd'?0:Math.max(0,vb(o,'Intelecto')))+2*(o.tal||[]).filter(t=>t==='treino').length:0};
+const secPer=o=>{const s=o.sis,r=(PERQ[s]?.[o.cls]?.[1]||'').split(',');return{k:'per',n:'Perícias',t:s==='dnd'?'Nas perícias escolhidas você soma a proficiência.':'Nas perícias treinadas você soma +5. O bônus vira +10 no nível 7 e +15 no 14.'.replace('no nível 7',s==='ordem'?'no NEX 35%':'no nível 7').replace('no 14',s==='ordem'?'no 70%':'no 14'),max:nPer(o),ops:[...r,...Object.keys(PER[s]).filter(p=>!r.includes(p))].map(p=>({v:p,n:p,t:`${attPer(s,p)}. ${PERT[p]||''}`}))}};
+/* resistências usam a perícia certa (ou a proficiência da classe no D&D) */
+const RESP={Agilidade:'Reflexos',Presença:'Vontade',Vigor:'Fortitude'},SALVA={Bárbaro:'FC',Bardo:'DR',Bruxo:'SR',Clérigo:'SR',Druida:'IS',Feiticeiro:'CR',Guerreiro:'FC',Ladino:'DI',Mago:'IS',Monge:'FD',Paladino:'SR',Patrulheiro:'FD'},LETRA={Força:'F',Destreza:'D',Constituição:'C',Inteligência:'I',Sabedoria:'S',Carisma:'R'};
+const bonRes=(o,a)=>o.sis==='dnd'?(SALVA[o.cls]?.includes(LETRA[a])||o.cls==='Monge'&&NIV(o)>=14?profD(o):0)+(soma(o).res||0):(RESP[a]?bonPer(o,RESP[a]):0)+(soma(o).res||0);
+
+/* ---------- condições ---------- */
+const COND={
+ abalado:{n:'Abalado',i:'olho',t:'Um dado a menos em tudo.',m:{dado:-1}},
+ apavorado:{n:'Apavorado',i:'caveira',t:'Dois dados a menos e anda metade.',m:{dado:-2,mov:.5}},
+ atordoado:{n:'Atordoado',i:'raio',t:'Perde o turno e fica fácil de acertar.',m:{nao:1,vs:1}},
+ caido:{n:'Caído',i:'desce',t:'Um dado a menos nos ataques. De perto, é mais fácil de acertar.',m:{dado:-1,vsC:1,mov:.5}},
+ cego:{n:'Cego',i:'olho',t:'Um dado a menos e fácil de acertar.',m:{dado:-1,vs:1}},
+ desprevenido:{n:'Desprevenido',i:'escudo',t:'Defesa 5 menor.',m:{def:-5}},
+ enredado:{n:'Enredado',i:'grade',t:'Não anda, um dado a menos e fácil de acertar.',m:{mov:0,dado:-1,vs:1}},
+ envenenado:{n:'Envenenado',i:'gota',t:'Um dado a menos e perde vida por turno.',m:{dado:-1},dv:'1d4'},
+ exausto:{n:'Exausto',i:'menos',t:'Um dado a menos e anda metade.',m:{dado:-1,mov:.5}},
+ imovel:{n:'Imóvel',i:'x',t:'Não sai do lugar.',m:{mov:0}},
+ lento:{n:'Lento',i:'menos',t:'Anda metade.',m:{mov:.5}},
+ paralisado:{n:'Paralisado',i:'gelo',t:'Perde o turno. De perto, todo acerto é crítico.',m:{nao:1,vs:1,mov:0,par:1}},
+ queimando:{n:'Queimando',i:'chama',t:'Perde 1d6 de vida por turno.',dv:'1d6'},
+ sangrando:{n:'Sangrando',i:'gota',t:'Perde 1d6 de vida por turno se não resistir.',dv:'1d6',sv:15},
+ tecnica:{n:'Técnica queimada',i:'x',t:'Não usa a técnica inata.',m:{sem:1}},
+ enlouquecendo:{n:'Enlouquecendo',i:'olho',t:'A mente está cedendo. Alguém precisa acalmar em até 3 turnos.',m:{dado:-1}},
+ morrendo:{n:'Morrendo',i:'caveira',t:'Sem cura, morre no terceiro turno.'},
+ estavel:{n:'Estável',i:'cruz',t:'Inconsciente, mas fora de perigo.'},
+ insano:{n:'Perdido',i:'olho',t:'O Outro Lado venceu a mente. Só o mestre traz de volta.',m:{nao:1}},
+ morto:{n:'Morto',i:'caveira',t:'Não resistiu.'}
+};
+const CONDM=['abalado','apavorado','atordoado','caido','cego','enredado','envenenado','lento','imovel','paralisado','queimando','sangrando','exausto','desprevenido'];
+Object.assign(ICO,{grade:'M5 4v16M12 4v16M19 4v16M3 8h18M3 16h18',gota:'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z',gelo:'M12 2v20M3.500 7l17 10M20.500 7l-17 10M12 6l-2-2M12 6l2-2M12 18l-2 2M12 18l2 2',estrela:'M12 3l2.700 5.800 6.300.8-4.600 4.300 1.200 6.200L12 17l-5.600 3.100 1.200-6.200L3 9.600l6.300-.8z',seta2:'M12 20V5M6 11l6-6 6 6',casa2:'M4 20a8 8 0 0 1 16 0M4 20h16M12 12V8M8 6.500l1.500 2M16 6.500l-1.500 2',chapeu:'M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5M22 9v6',sol:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M5 5l1.800 1.800M17.200 17.200L19 19M19 5l-1.800 1.800M6.800 17.200L5 19'});
+const efD=(n,t,m,x={})=>({n,t,m,...x});/* efeito passageiro: t = turnos (99 = combate todo), i:1 = acaba no começo do próprio turno */
+/* o que vem pela internet é limpo antes de valer */
+const NUMM=['def','rd','atq','atqC','dado','dadoC','dn','dnC','dnT','dT','dt','crit','critT','perf','vs','vsC','nao','mov','sem','des','reg','resF','par','acx','imuG'];
+const limpaEf=ef=>{const r={};for(const k of Object.keys(ef||{}).slice(0,12)){if(!/^[\wÀ-ÿ-]{1,24}$/.test(k))continue;const e=ef[k];if(!e||typeof e!=='object')continue;const x={t:Math.max(1,Math.min(99,Math.round(+e.t)||1))};if(e.i)x.i=1;if(['tec','atq','teste'].includes(e.gasta))x.gasta=e.gasta;if(e.de)x.de=String(e.de).slice(0,40);if(!COND[k]){x.n=String(e.n||'Efeito').slice(0,28);x.m={};for(const q of NUMM)if(typeof e.m?.[q]==='number')x.m[q]=Math.max(-30,Math.min(30,e.m[q]));if(/^\d{0,2}d\d{1,2}$/.test(e.m?.dC))x.m.dC=e.m.dC}if(/^\d{0,2}d\d{1,2}$/.test(e.dv))x.dv=e.dv;r[k]=x}return r};
