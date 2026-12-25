@@ -1,0 +1,37 @@
+/* o que fica salvo: neste aparelho e na conta */
+const NOVO={nome:'',vis:0,cor:CORES[1],dado:'sistema',som:true,sis:'jujutsu',rol:0,n20:0};
+const S={perfil:{...NOVO},chars:{},sess:{},maps:{},pp:0};
+try{const l=JSON.parse(localStorage.getItem('rpgu1'));if(l){Object.assign(S.perfil,l.perfil);S.chars=l.chars||{};S.sess=l.sess||{};S.maps=l.maps||{};S.pp=l.pp||0}}catch{}
+const guarda=()=>{try{localStorage.setItem('rpgu1',JSON.stringify(S))}catch{}};
+/* nuvem: Firebase. Sem configuração o app abre normalmente e guarda tudo só no aparelho */
+const CF=window.CONFIG||{},nuvem=!!(CF.firebase?.apiKey&&window.firebase);let au=null;
+let db=null,eu=null,base='',view='',par={},dr={},soltar=null,sala=null,gente=null,mesa={};
+const sis=()=>SIS[S.perfil.sis]?S.perfil.sis:'jujutsu';
+const limpo=o=>{const c={...o};delete c.p;return c};
+const lista=(k,id)=>db.collection(base+'/lists/'+k).doc(id);
+const manda=async(k,o)=>{if(!db||!base)return;try{await lista(k,o.id).set(limpo(o));if(S[k][o.id]===o){delete o.p;guarda()}}catch{aviso('Salvo só neste aparelho.')}};
+/* ficha emprestada do treino: nunca é salva */
+let treinoC=null;const fichaD=id=>id==='treino'?treinoC:S.chars[id];
+const por=(k,o)=>{if(o.id==='treino'){treinoC=o;return}o.p=1;S[k][o.id]=o;guarda();manda(k,o);conta()};
+const tira=(k,id)=>{delete S[k][id];guarda();conta();if(db&&base)lista(k,id).delete().catch(()=>{})};
+let tp=0;
+const poePerfil=()=>{S.pp=1;guarda();conta();clearTimeout(tp);tp=setTimeout(()=>{if(db&&base)db.doc(base+'/perfil').set(S.perfil).then(()=>{S.pp=0;guarda()}).catch(()=>{})},900)};
+const bloqueado=u=>!!(u&&S.perfil.bloq?.[u]);
+/* conta: cada vez que a pessoa entra ou sai, troca de onde os dados vêm */
+let desliga=[],sabeConta=false;const visitante=()=>!!au?.currentUser?.isAnonymous,semConta=()=>sabeConta&&!eu;
+const conecta=u=>{if(typeof COM!=='undefined'){COM.adm=null;COM.velho=true}desliga.forEach(f=>f());desliga=[];eu=u?.uid||null;base=eu?'data/users/'+eu:'';if(!eu)return;const b=base;
+ desliga.push(db.doc(b+'/perfil').onSnapshot(s=>{if(s.metadata.fromCache||s.metadata.hasPendingWrites)return;if(S.pp||!s.exists)poePerfil();else{const a=sis();Object.assign(S.perfil,s.data());guarda();conta();if(a!==sis())tema();if(view==='perfil'&&!/INPUT/.test(document.activeElement?.tagName))mostra()}},()=>{}));
+ for(const k of['chars','sess','maps'])desliga.push(db.collection(b+'/lists/'+k).onSnapshot(s=>{if(s.metadata.fromCache)return;S[k]=S[k]||{};const n={};for(const d of s.docs)n[d.id]={...d.data(),id:d.id};for(const o of Object.values(S[k]))if(o.p){const novo=!n[o.id];n[o.id]=o;if(novo&&!s.metadata.hasPendingWrites)manda(k,o)}S[k]=n;guarda();conta();if((view==='personagens'&&k==='chars')||(view==='sessoes'&&k==='sess')||(view==='mapas'&&k==='maps'))mostra()},()=>{}))};
+const pronto=new Promise(ok=>{if(!nuvem){sabeConta=true;return ok()}
+ firebase.initializeApp(CF.firebase);db=firebase.firestore();db.settings({ignoreUndefinedProperties:true,merge:true});au=firebase.auth();au.languageCode='pt-BR';
+ au.onAuthStateChanged(u=>{sabeConta=true;conecta(u);ok();(typeof INI!=="undefined"&&INI.soube());if(['perfil','criar','entrar','conta','comunidade'].includes(view)&&!indo&&!ocupado)mostra(1)},()=>{sabeConta=true;ok();(typeof INI!=="undefined"&&INI.soube())})});
+let ocupado=false;
+const online=async()=>{await Promise.race([pronto,new Promise(r=>setTimeout(r,12000))]);return!!eu};
+const ordem=o=>Object.values(o).sort((a,b)=>(b.em||0)-(a.em||0));
+
+/* ---------- som e aviso ---------- */
+let ta=0;const aviso=t=>{$('#av').textContent=t;$('#av').hidden=false;clearTimeout(ta);ta=setTimeout(()=>$('#av').hidden=true,3600)};
+/* o Firebase guarda a ordem das gravações; aqui só o aviso de erro */
+const semPerm='Sem permissão para isso nesta sessão.',erro=(e,t)=>aviso(e?.code==='permission-denied'?semPerm:e?.code==='unavailable'?'Sem internet agora.':t);
+const grava=(p,f)=>sala?.local?Promise.resolve(true):f(db.doc(p)).then(()=>true).catch(e=>{erro(e,'Não deu para salvar. Confira a conexão.');return false});
+const novoId=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);

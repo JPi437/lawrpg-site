@@ -1,3 +1,4 @@
+1.11.0  20261225152543  Comunidade para postar mapas, personagens e artes; dois dedos inclinam a câmera
 1.10.0  20261225140941  Paredes de puxar no editor: arraste, vire, crie salas e abra portas
 1.9.0  20261225061845  Editor de mapas em 3D: 115 peças, 21 chãos, clima, modelos prontos e uso na sessão
 1.8.0  20261225054738  Login como primeira tela e sons novos, gravados de verdade
