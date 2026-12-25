@@ -1,3 +1,4 @@
+1.11.2  20261225155632  Botão de encerrar o combate sempre à vista do mestre
 1.11.1  20261225153114  Comunidade para postar mapas, personagens e artes; dois dedos inclinam a câmera
 1.11.0  20261225152543  Comunidade para postar mapas, personagens e artes; dois dedos inclinam a câmera
 1.10.0  20261225140941  Paredes de puxar no editor: arraste, vire, crie salas e abra portas
