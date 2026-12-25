@@ -318,7 +318,7 @@ body.hz #tela>header{padding-left:calc(16px + var(--se))}
 .hz #av{top:calc(14px + var(--st));max-width:52%}
 #rol.lado canvas{transform:translateX(-19%)}#rol.lado .rt{inset:0 calc(4% + var(--sd)) 0 54%;display:grid;align-content:center;padding:0}#rol.lado .rt strong{font-size:96px}
 .rostos #menuE,.rostos #vz,.rostos #doca,.rostos #turnos,.rostos #centro,.rostos #anel,.comgav #anel{opacity:0!important;pointer-events:none!important;visibility:hidden!important}
-.hz .comgav #turnos{left:76px;right:calc(min(440px,54%) + 12px)}.hz .comgav #doca{right:calc(min(440px,54%) + 14px)}.hz .comgav #doca>.hb.g:last-child{display:none}
+.hz .comgav #turnos{left:76px;right:calc(min(440px,54%) + 12px)}.hz .comgav #doca{right:calc(min(440px,54%) + 14px)}.hz .comgav #doca>.hb.g:last-child,.hz .comgav .dl .hb:not(:first-child){display:none}
 
 /* ---------- barra dos personagens ---------- */
 .qr.tem svg{visibility:hidden}.tb{display:none}
@@ -357,7 +357,7 @@ body:not(.hz) #turnos{left:14px;right:14px;top:calc(70px + var(--st));flex-wrap:
 .mirando #doca,.mirando #menuE,.mirando .palco.voa,.mirando #vz,.mirando #anel{opacity:0!important;pointer-events:none!important}.mirando #doca *,.mirando .palco.voa *{pointer-events:none!important}
 .pl.alv b{display:block}.pl.alv i{width:60px}
 .ve{display:block;font:700 30px/1.15 var(--fd);opacity:0;margin:2px 0 4px}.ok .ve{animation:bate .45s cubic-bezier(.2,1.5,.35,1) .25s both}.ve.sim{color:#7be79a}.ve.nao{color:#ff7a7a}.crit .ve.sim{color:#ffdc6a}
-#turnos .fv .ic{width:22px;height:22px;flex:none}#mz #turnos .fv{display:flex;align-items:center;gap:7px;width:auto}#mz #turnos .fv span{all:unset;white-space:nowrap}
+#turnos .fv .ic{width:22px;height:22px;flex:none}#mz #turnos .fl{display:flex;align-items:center;justify-content:center;gap:7px;width:44px;height:44px;padding:0;border-radius:22px;flex:none;overflow:visible;font-size:15px}#mz #turnos .fl .ic{width:21px;height:21px;flex:none}#mz #turnos .fl span{all:unset;white-space:nowrap}#mz #turnos .fl.ab{width:auto;padding:0 16px 0 11px;background:var(--ac);color:var(--on)}#mz #turnos .fv{display:flex;align-items:center;gap:7px;width:auto}#mz #turnos .fv span{all:unset;white-space:nowrap}
 .hl{grid-auto-rows:max-content}.hi{min-height:50px}.hz #av{top:calc(66px + var(--st))}
 @media(max-width:700px){.hz #mz #turnos .fv span{display:none}.hz #mz #turnos .fv{padding:0 11px}.hz #turnos{left:70px;right:120px}#habs{width:236px}}
 /* rosto 3D da barra: folha com 7 colunas (bocas e piscada) e 5 linhas (emoções) */
@@ -463,3 +463,12 @@ body:not(.hz) #egav{width:100%;top:auto;height:66%;border-radius:22px 22px 0 0}b
 #zoom{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(6,4,12,.95);touch-action:none}#zoom img{max-width:100%;max-height:100%;object-fit:contain}#zoom .hb{position:absolute;right:calc(14px + env(safe-area-inset-right));top:calc(14px + env(safe-area-inset-top))}
 #home.sai .it:nth-child(6){animation-delay:.15s}#home.sai .it:nth-child(7){animation-delay:.18s}#home.vem .it:nth-child(6){animation-delay:.38s}#home.vem .it:nth-child(7){animation-delay:.45s}
 @media(max-width:759px) and (max-height:760px){.it{min-height:46px;padding-block:3px}.it b{font-size:27px}}
+/* editor: mais ferramentas de parede e a dica abaixo dos botões */
+#edica{top:calc(68px + var(--st))}.edp button{font-weight:700;font-size:16px}#egav .op button .ic{width:18px;height:18px;margin-right:6px;vertical-align:-3px}
+@media(max-width:800px){#ed .edm button{width:48px}#ed .edm b{display:none}#ed .edm button{height:46px}#ed .edb.edch{gap:9px}}
+#etop .hb.on:not(.ac){background:rgba(255,255,255,.92);color:#1a1326}
+/* sessão: abas do menu do mapa e inimigo que ainda não foi visto */
+.abm{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;margin-right:52px;border-radius:14px;background:var(--s1)}.abm button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 8px;border:0;border-radius:11px;background:none;color:var(--mu);font-weight:600;font-size:15px}.abm [aria-selected=true]{background:var(--ac);color:var(--on)}.abm .ic{width:20px;height:20px}
+.liga2{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:62px;padding:9px 14px;border:0;border-radius:12px;background:var(--s1);color:var(--tx);text-align:left;font-weight:600;font-size:16px}.liga2 small{display:block;color:var(--mu);font-weight:400;font-size:14px;line-height:1.3}.liga2 i{flex:none;width:46px;height:27px;border-radius:14px;background:var(--ln);position:relative;transition:background .2s}.liga2 i::after{content:'';position:absolute;left:3px;top:3px;width:21px;height:21px;border-radius:50%;background:#fff;transition:transform .2s}.liga2[aria-checked=true] i{background:var(--ac)}.liga2[aria-checked=true] i::after{transform:translateX(19px)}
+#turnos .oc{display:grid;place-items:center;font:700 17px/1 var(--fd);color:#cbbfd8;background:#1b1622}
+#ed .edm.cur button{width:44px;height:46px}#ed .edm.cur b{display:none}
