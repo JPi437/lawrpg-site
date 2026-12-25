@@ -463,3 +463,14 @@ body:not(.hz) #egav{width:100%;top:auto;height:66%;border-radius:22px 22px 0 0}b
 #zoom{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(6,4,12,.95);touch-action:none}#zoom img{max-width:100%;max-height:100%;object-fit:contain}#zoom .hb{position:absolute;right:calc(14px + env(safe-area-inset-right));top:calc(14px + env(safe-area-inset-top))}
 #home.sai .it:nth-child(6){animation-delay:.15s}#home.sai .it:nth-child(7){animation-delay:.18s}#home.vem .it:nth-child(6){animation-delay:.38s}#home.vem .it:nth-child(7){animation-delay:.45s}
 @media(max-width:759px) and (max-height:760px){.it{min-height:46px;padding-block:3px}.it b{font-size:27px}}
+/* editor: mais ferramentas de parede e a dica abaixo dos botões */
+#edica{top:calc(68px + var(--st))}.edp button{font-weight:700;font-size:16px}#egav .op button .ic{width:18px;height:18px;margin-right:6px;vertical-align:-3px}
+@media(max-width:800px){#ed .edm button{width:48px}#ed .edm b{display:none}#ed .edm button{height:46px}#ed .edb.edch{gap:9px}}
+#etop .hb.on:not(.ac){background:rgba(255,255,255,.92);color:#1a1326}
+/* sessão: abas do menu do mapa e inimigo que ainda não foi visto */
+.abm{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;margin-right:52px;border-radius:14px;background:var(--s1)}.abm button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 8px;border:0;border-radius:11px;background:none;color:var(--mu);font-weight:600;font-size:15px}.abm [aria-selected=true]{background:var(--ac);color:var(--on)}.abm .ic{width:20px;height:20px}
+.liga2{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:62px;padding:9px 14px;border:0;border-radius:12px;background:var(--s1);color:var(--tx);text-align:left;font-weight:600;font-size:16px}.liga2 small{display:block;color:var(--mu);font-weight:400;font-size:14px;line-height:1.3}.liga2 i{flex:none;width:46px;height:27px;border-radius:14px;background:var(--ln);position:relative;transition:background .2s}.liga2 i::after{content:'';position:absolute;left:3px;top:3px;width:21px;height:21px;border-radius:50%;background:#fff;transition:transform .2s}.liga2[aria-checked=true] i{background:var(--ac)}.liga2[aria-checked=true] i::after{transform:translateX(19px)}
+#turnos .oc{display:grid;place-items:center;font:700 17px/1 var(--fd);color:#cbbfd8;background:#1b1622}
+#ed .edm.cur button{width:44px;height:46px}#ed .edm.cur b{display:none}
+/* com a tela girada pelo jogo, "para cima" no menu é de lado no vidro: o toque precisa estar liberado nos dois sentidos para rolar */
+body.deita #gav .pn,body.deita .hl,body.deita #egav .pn,body.deita .edh,body.deita .edk{touch-action:pan-x pan-y}

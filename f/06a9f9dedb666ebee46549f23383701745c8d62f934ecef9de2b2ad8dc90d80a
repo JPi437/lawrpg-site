@@ -1,0 +1,24 @@
+/* Sessão sempre deitada. No app novo quem gira é o Android (Tela.java); no app antigo e no navegador o próprio jogo se desenha
+   girado (body.deita). Enquanto a pessoa escreve, a versão girada volta a ficar em pé, porque o teclado do celular abre em pé. */
+const TELA=(()=>{const N=window.Capacitor?.isNativePlatform?.()?window.Capacitor.Plugins?.Tela:null,toque=matchMedia('(pointer:coarse)').matches||!!window.Capacitor?.isNativePlatform?.();
+ let quis=false,desde=0,escreve=false,t=0;const b=document.body,emPe=()=>toque?screen.height>screen.width:innerHeight>innerWidth;
+ const ve=()=>{clearTimeout(t);const q=na==='sala'||na==='editor';if(q!==quis){quis=q;desde=performance.now();try{(q?N?.deita?.():N?.levanta?.())?.catch?.(()=>{})}catch{}if(!q)setTimeout(()=>dispatchEvent(new Event('resize')),700)}
+  let gira=q&&toque&&emPe();if(gira&&N?.deita&&performance.now()-desde<1500){gira=false;t=setTimeout(ve,1550-(performance.now()-desde))}
+  const css=gira&&!escreve,hz=q&&(css||!gira&&(toque?!emPe():innerWidth>innerHeight));const mudou=b.classList.contains('deita')!==css||b.classList.contains('hz')!==hz;b.classList.toggle('deita',css);b.classList.toggle('hz',hz);if(mudou&&q){MESA.acorda(1200);if(na==='sala'){PALCO.pinta();abreu()}}};
+ addEventListener('resize',ve);screen.orientation?.addEventListener?.('change',()=>setTimeout(ve,60));
+ const texto=e=>/^(INPUT|TEXTAREA)$/.test(e.target?.tagName)&&!/checkbox|radio/.test(e.target.type);
+ addEventListener('focusin',e=>{if(!quis||!texto(e))return;escreve=true;ve();const x=e.target;setTimeout(()=>x.isConnected&&document.activeElement===x&&x.scrollIntoView({block:'center'}),380)});
+ addEventListener('focusout',e=>{if(!texto(e))return;setTimeout(()=>{if(!texto({target:document.activeElement})){escreve=false;ve()}},260)});
+ return{ve,get hz(){return b.classList.contains('hz')},get girada(){return b.classList.contains('deita')},
+  /* ponto e retângulo na tela, já contando o giro */
+  ponto:e=>b.classList.contains('deita')?{x:e.clientY,y:innerWidth-e.clientX}:{x:e.clientX,y:e.clientY}}})();
+window.RET=e=>{const r=e.getBoundingClientRect();return document.body.classList.contains('deita')?{left:r.top,top:innerWidth-r.right,right:r.bottom,bottom:innerWidth-r.left,width:r.height,height:r.width}:r};
+/* Rolagem garantida: normalmente quem rola o menu é o próprio celular (e aí chega um pointercancel). Se o dedo já andou bastante e
+   o celular não assumiu, o jogo rola sozinho, com o embalo no fim. */
+{let r=null,solta=0,anda=0;const acha=(e,ex)=>{for(let k=e;k&&k!==document.body;k=k.parentElement){const s=getComputedStyle(k);if(/auto|scroll/.test(ex==='y'?s.overflowY:s.overflowX)&&(ex==='y'?k.scrollHeight-k.clientHeight:k.scrollWidth-k.clientWidth)>4)return k}return null};
+ addEventListener('pointerdown',e=>{cancelAnimationFrame(anda);if(e.pointerType==='mouse'||r&&r.id!==e.pointerId){r=null;return}if(!e.target.closest?.('#gav,#egav,#habs,#ebar'))return;const p=TELA.ponto(e);r={id:e.pointerId,t:e.target,x:p.x,y:p.y,el:null,v:0,tm:e.timeStamp}},{passive:true,capture:true});
+ addEventListener('pointermove',e=>{if(!r||e.pointerId!==r.id)return;const p=TELA.ponto(e),dx=p.x-r.x,dy=p.y-r.y;if(!r.el){if(Math.max(Math.abs(dx),Math.abs(dy))<28)return;r.ex=Math.abs(dy)>Math.abs(dx)?'y':'x';r.el=acha(r.t,r.ex);if(!r.el){r=null;return}r.ult=r.ex==='y'?p.y:p.x;return}
+  const a=r.ex==='y'?p.y:p.x,d=a-r.ult,dt=Math.max(1,e.timeStamp-r.tm);r.el[r.ex==='y'?'scrollTop':'scrollLeft']-=d;r.v=r.v*.6+d/dt*.4;r.ult=a;r.tm=e.timeStamp;solta=performance.now()},{passive:true,capture:true});
+ const fim=e=>{if(!r||e.pointerId!==r.id)return;const q=r;r=null;if(!q.el||e.type==='pointercancel')return;solta=performance.now();let v=q.v,t=performance.now();const f=n=>{const dt=Math.min(40,n-t);t=n;v*=Math.pow(.996,dt);if(Math.abs(v)<.02||!q.el.isConnected)return;q.el[q.ex==='y'?'scrollTop':'scrollLeft']-=v*dt;anda=requestAnimationFrame(f)};anda=requestAnimationFrame(f)};
+ addEventListener('pointerup',fim,{capture:true});addEventListener('pointercancel',fim,{capture:true});
+ /* arrastar não conta como toque no botão */addEventListener('click',e=>{if(performance.now()-solta<120&&e.target.closest?.('#gav,#egav,#habs,#ebar')){e.stopPropagation();e.preventDefault()}},true)}
