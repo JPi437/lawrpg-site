@@ -1,3 +1,4 @@
+1.13.1  20261225195512  Casa ou sala fechada fica preta para quem está fora, e o personagem só anda até onde enxerga.
 1.13.0  20261225191603  Novo sistema: Chamado de Cthulhu, com tema, criaturas, mapa e tutorial
 1.12.1  20261225181302  Menus rolando com o dedo na sessão e no editor
 1.12.0  20261225170855  Áreas escuras, visão e grade na sessão; editor com telhado, janela, ruas, travar e mover paredes; som abafado dentro de casa
