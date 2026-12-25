@@ -1,0 +1,15 @@
+/* Sessão sempre deitada. No app novo quem gira é o Android (Tela.java); no app antigo e no navegador o próprio jogo se desenha
+   girado (body.deita). Enquanto a pessoa escreve, a versão girada volta a ficar em pé, porque o teclado do celular abre em pé. */
+const TELA=(()=>{const N=window.Capacitor?.isNativePlatform?.()?window.Capacitor.Plugins?.Tela:null,toque=matchMedia('(pointer:coarse)').matches||!!window.Capacitor?.isNativePlatform?.();
+ let quis=false,desde=0,escreve=false,t=0;const b=document.body,emPe=()=>toque?screen.height>screen.width:innerHeight>innerWidth;
+ const ve=()=>{clearTimeout(t);const q=na==='sala'||na==='editor';if(q!==quis){quis=q;desde=performance.now();try{(q?N?.deita?.():N?.levanta?.())?.catch?.(()=>{})}catch{}if(!q)setTimeout(()=>dispatchEvent(new Event('resize')),700)}
+  let gira=q&&toque&&emPe();if(gira&&N?.deita&&performance.now()-desde<1500){gira=false;t=setTimeout(ve,1550-(performance.now()-desde))}
+  const css=gira&&!escreve,hz=q&&(css||!gira&&(toque?!emPe():innerWidth>innerHeight));const mudou=b.classList.contains('deita')!==css||b.classList.contains('hz')!==hz;b.classList.toggle('deita',css);b.classList.toggle('hz',hz);if(mudou&&q){MESA.acorda(1200);if(na==='sala'){PALCO.pinta();abreu()}}};
+ addEventListener('resize',ve);screen.orientation?.addEventListener?.('change',()=>setTimeout(ve,60));
+ const texto=e=>/^(INPUT|TEXTAREA)$/.test(e.target?.tagName)&&!/checkbox|radio/.test(e.target.type);
+ addEventListener('focusin',e=>{if(!quis||!texto(e))return;escreve=true;ve();const x=e.target;setTimeout(()=>x.isConnected&&document.activeElement===x&&x.scrollIntoView({block:'center'}),380)});
+ addEventListener('focusout',e=>{if(!texto(e))return;setTimeout(()=>{if(!texto({target:document.activeElement})){escreve=false;ve()}},260)});
+ return{ve,get hz(){return b.classList.contains('hz')},get girada(){return b.classList.contains('deita')},
+  /* ponto e retângulo na tela, já contando o giro */
+  ponto:e=>b.classList.contains('deita')?{x:e.clientY,y:innerWidth-e.clientX}:{x:e.clientX,y:e.clientY}}})();
+window.RET=e=>{const r=e.getBoundingClientRect();return document.body.classList.contains('deita')?{left:r.top,top:innerWidth-r.right,right:r.bottom,bottom:innerWidth-r.left,width:r.height,height:r.width}:r};
