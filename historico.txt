@@ -1,3 +1,4 @@
+1.6.0  20261225022234  Níveis, perícias, condições, técnicas, votos, domínio, Sanidade, rituais, trilhas, subclasses, magias e testes contra a morte
 1.5.1  20261225012105  Ícones em 3D direto na sessão, com a boca mexendo em qualquer celular
 1.5.0  20261225004745  Combate por alcance, habilidades, itens e barra dos personagens
 1.4.0  20261224232114  Sessão na horizontal, com menus novos

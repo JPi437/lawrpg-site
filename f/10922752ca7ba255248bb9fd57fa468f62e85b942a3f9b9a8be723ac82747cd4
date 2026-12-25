@@ -1,0 +1,105 @@
+/* Jujutsu Final: classes, caminhos, técnicas, talentos, votos e domínio, seguindo o livro do sistema */
+const EAB=[2,4,8,12],LIBJ=[1,5,10,15];
+const CONDJ=[['lento',1],['enredado',1],['atordoado',1],['paralisado',2]];
+/* tipos: A ataque, E explosão, C controle, D defesa, F fortalecer, M movimento, I invocação, U utilidade */
+const TPJ={A:'Ataque',E:'Explosão',C:'Controle',D:'Defesa',F:'Fortalecer',M:'Movimento',I:'Invocação',U:'Utilidade'};
+const TPI={A:'chama',E:'raio',C:'grade',D:'escudo',F:'seta2',M:'ir',I:'olho',U:'estrela'};
+const EXTJ={alcance:['Alcance','+9 m',1,1,3],area:['Área maior','dobra o raio',1,1,1,'E'],dano:['Mais dano','+1 dado',1,1,4,'AE'],rapida:['Rápida','não gasta a ação',1,2,1],fura:['Penetrante','ignora 5 de RD',1,1,1,'AE'],fica:['Persistente','queima por 3 turnos',1,1,1,'AE'],extra:['Efeito extra','deixa Lento',1,1,1,'AE']};
+const EFJ=[[{n:'Fortalecido',m:{atq:2,dn:2}}],[{n:'Fortalecido',m:{atq:2,dn:4}}],[{n:'Fortalecido',m:{dado:1,dn:4}}],[{n:'Fortalecido',m:{dado:1,atq:2,dn:8,def:2}}]];
+const custoPT=(o,h)=>{let b=h.nv;if(h.tp==='I'&&o.cls==='Controlador')b=Math.ceil(b/2);return b+(h.ext||[]).reduce((s,e)=>s+(EXTJ[e]?.[2]||0),0)};
+const habJ=(o,h)=>{const n=h.nv-1,x=h.ext||[],q=e=>x.filter(v=>v===e).length,c=EAB[n]+x.reduce((s,e)=>s+(EXTJ[e]?.[3]||0),0),al=9+9*q('alcance'),b={tec:1,c,...(q('rapida')?{solta:1}:{}),...(q('fura')?{perf:5}:{}),...(q('fica')?{cd:['queimando',3]}:q('extra')?{cd:['lento',1]}:{})},i=h.i||TPI[h.tp],N=(t,al,d,o)=>HAB(h.n,i,al,d,{t,...b,...o});
+ return h.tp==='A'?N('atq',al,`${[3,6,10,15][n]+q('dano')}d6+[Energia]`,{att:'Energia'}):h.tp==='E'?N('area',al,`${[2,4,7,11][n]+q('dano')}d6+[Energia]`,{r:3*(q('area')?2:1)}):h.tp==='C'?N('area',al,'',{r:0,res:'Presença',cd:h.cd?[h.cd,CONDJ[n][1]]:CONDJ[n]}):h.tp==='D'?N('buf',0,'',{solta:2,ef:{casca:{n:h.n,t:1,i:1,m:{rd:[5,10,15,20][n]}}}}):h.tp==='F'?N('buf',0,'',{ef:{forte:{...EFJ[n][0],t:99}}}):h.tp==='M'?n?N('tp',[9,9,30,45][n],'',{solta:1}):N('mov',0,'',{solta:1,des:6}):h.tp==='I'?N('inv',9,'',{gr:n,bi:h.bi||'fera'}):N('livre',9,'')};
+/* técnicas prontas. Cada linha: tipo+nível, nome, condição ou criatura. Entram na ordem, enquanto houver Pontos de Técnica */
+const Tj=(n,i,cor,t,l)=>({n,i,cor,t,h:l.split('|').map(x=>{const[k,m,c]=x.split(':');return{tp:k[0],nv:+k[1],n:m,...(k[0]==='C'&&c?{cd:c}:{}),...(k[0]==='I'&&c?{bi:c}:{}),...(k[2]?{ext:[{f:'fica',a:'alcance',d:'dano',x:'extra'}[k[2]]]}:{})}})});
+const TECJ={
+ impacto:Tj('Impacto Ressonante','punho','#b07cff','O soco vibra e explode por dentro do alvo.','A1:Onda de Choque|E1:Tremor|F1:Corpo Vibrante|C1:Rasteira Sísmica:caido|A2:Eco Duplo|E2:Abalo|D2:Casca Vibrante|A3:Fratura Interna|E3:Epicentro|C3:Silêncio Oco|A4:Ruptura Total'),
+ brasa:Tj('Brasa Negra','chama','#ff7a3c','Um fogo escuro que gruda e continua queimando.','A1:Língua de Brasa|E1:Sopro de Cinza|A1f:Marca Ardente|F1:Sangue Quente|E2:Fornalha|A2f:Lança de Brasa|D2:Véu de Fumaça|A3:Sol Morto|E3:Mar de Cinzas|C3:Sufocar|A4:Última Fogueira'),
+ fios:Tj('Fios Cortantes','grade','#7fd0ff','Fios de energia que cortam, prendem e puxam.','A1:Corte Fino|C1:Teia:enredado|E1:Leque de Fios|M1:Puxão|A2:Guilhotina|C2:Marionete:atordoado|E2:Jaula|A3:Mil Cortes|C3:Costurar:paralisado|E3:Chuva de Agulhas|A4:Fio do Destino'),
+ nevoa:Tj('Névoa Errante','folha','#a8e0d0','Você vira névoa, some e aparece onde quiser.','A1:Mão de Névoa|M1:Passo Leve|C1:Olhos Brancos:cego|D1:Corpo de Névoa|M2:Atravessar|E2:Frio Cinzento|A2:Sussurro|C3:Perdido:apavorado|M3:Sumir|A3:Vazio|E4:Mundo Branco'),
+ trovao:Tj('Trovão Contido','raio','#ffe25e','Raios guardados no corpo e soltos de uma vez.','A1:Faísca|E1:Estalo|A1a:Raio Longo|C1:Choque:lento|M1:Relampejo|A2:Trovoada|E2:Tempestade|C2:Curto-circuito:atordoado|A3:Coluna de Raios|E3:Céu Partido|A4:Juízo'),
+ bestiario:Tj('Bestiário de Sombras','olho','#8f6bff','Suas sombras viram feras que lutam por você.','I1:Cão de Sombra:fera|A1:Garra Sombria|E1:Enxame|I1:Vulto Servo:vulto|D1:Manto|I2:Fera Alfa:fera|A2:Presa Funda|I3:Devoradora:boca|E3:Matilha|C3:Medo do Escuro:apavorado|I4:Rei do Bestiário:mutilador'),
+ costura:Tj('Costura Vital','cruz','#6fe89a','Costura energia nos outros para proteger e fortalecer.','D1:Ponto de Escudo|A1:Agulha|C1:Nó:enredado|F1:Remendo|E1:Linha Viva|D2:Couraça Costurada|A2:Agulha Longa|F2:Sutura de Guerra|E3:Descosturar|C3:Mortalha:paralisado|D4:Pele de Santo'),
+ peso:Tj('Peso Falso','desce','#d6a0ff','Você muda o peso das coisas e das pessoas.','A1:Queda|C1:Joelhos no Chão:caido|E1:Pressão|M1:Sem Peso|A2:Martelo Invisível|E2:Esmagar|C2:Âncora:imovel|D2:Desviar|A3:Colapso|E3:Poço|E4:Estrela Caída')
+};
+const tecDe=o=>o.cls==='Restringido'?null:o.tec==='propria'?{n:o.tecN||'Técnica própria',i:'estrela',cor:'#b07cff',t:'Criada por você.',h:o.tecH||[]}:TECJ[o.tec]||TECJ.impacto;
+const ptJ=o=>{const n=NIV(o);return o.cls==='Restringido'?0:4+(n-1)+(o.cls==='Especialista'?2+Math.floor(n/4):0)+2*(o.tal||[]).filter(t=>t==='ampliada').length+(o.votos||[]).filter(v=>v==='vida').length*3+(o.tri==='Versátil'&&n>=3?3:0)};
+const nvMaxJ=o=>LIBJ.filter(l=>NIV(o)>=l).length+((o.votos||[]).includes('tudo')?1:0);
+const tecHabs=o=>{const t=tecDe(o);if(!t)return[];let p=ptJ(o);const m=Math.min(4,nvMaxJ(o)),r=[];for(const h of t.h){const c=custoPT(o,h);if(h.nv>m||c>p)continue;p-=c;r.push(h)}return r};
+const TALJ=[
+ ['reversa','Energia Reversa','Gaste 3 de Energia e a ação rápida para se curar em 2d8 + Energia.',o=>NIV(o)>=6&&(vb(o,'Energia')>=3||vb(o,'Intelecto')>=3),'nível 6 e Energia ou Intelecto 3'],
+ ['reversaX','Energia Reversa Externa','Cura outra pessoa pelo toque.',o=>NIV(o)>=10&&(o.tal||[]).includes('reversa'),'nível 10 e Energia Reversa'],
+ ['simples','Domínio Simples','Gaste 3 de Energia: domínios não acertam você de graça por 1 turno.',o=>NIV(o)>=7,'nível 7'],
+ ['expansao','Expansão de Domínio','Libera o seu domínio: 15 de Energia e acerto garantido.',o=>NIV(o)>=(o.cls==='Especialista'?10:12),'nível 12 (Especialista: 10)'],
+ ['amplifica','Amplificação de Domínio','Gaste 5 de Energia: técnicas tiram 15 a menos de você por 1 turno.',o=>NIV(o)>=14&&(o.tal||[]).includes('expansao'),'nível 14 e Expansão'],
+ ['aberto','Domínio sem Barreira','O raio do domínio dobra e ele custa 3 a menos.',o=>NIV(o)>=18&&(o.tal||[]).includes('expansao'),'nível 18 e Expansão'],
+ ['inversao','Inversão de Técnica','Uma vez por combate, empurra todos em volta e deixa Caídos.',o=>NIV(o)>=12&&(o.tal||[]).includes('reversa'),'nível 12 e Energia Reversa'],
+ ['flash','Mestre do Black Flash','Black Flash com 19 ou 20 no corpo a corpo.',o=>NIV(o)>=4,'nível 4',{bf:1}],
+ ['refinado','Controle Refinado','Golpe Reforçado e técnicas custam 1 a menos.',o=>vb(o,'Energia')>=2,'Energia 2',{custo:1}],
+ ['reserva','Reserva Profunda','+1 de Energia por nível.',o=>o.cls!=='Restringido','não ser Restringido',{pen:1}],
+ ['corpo','Corpo Resistente','+2 PV por nível.',0,'',{pvn:2}],
+ ['reflexos','Reflexos de Combate','+2 na Defesa.',o=>vb(o,'Agilidade')>=2,'Agilidade 2',{def:2}],
+ ['ampliada','Técnica Ampliada','+2 Pontos de Técnica.',o=>o.cls!=='Restringido','não ser Restringido'],
+ ['treino','Treino de Perícia','Duas perícias novas.'],
+ ['fluxo','Fluxo Constante','Ao derrubar um inimigo, recupera 2 de Energia.',0,'',{fluxo:2}],
+ ['rapido','Voto Rápido','O Voto Momentâneo não gasta a sua ação.'],
+ ['duplo','Ataque Duplo','Dois golpes corpo a corpo na mesma ação.',o=>o.cls==='Lutador'&&NIV(o)>=6,'Lutador, nível 6',{atqs:2}],
+ ['persiste','Invocação Persistente','Suas invocações têm metade da vida a mais.',o=>o.cls==='Controlador','Controlador',{invPV:.5}],
+ ['escudoA','Escudo em Área','O Escudo do Suporte protege todos em 3 m.',o=>o.cls==='Suporte'&&NIV(o)>=8,'Suporte, nível 8'],
+ ['estima','Ferramenta de Estimação','Sua arma soma +1 no acerto e +1d6 no dano.',o=>o.cls==='Restringido','Restringido',{atqC:1,dC:'1d6'}]
+];
+/* votos: desvantagem e bônus com o mesmo peso */
+const VOTOSJ=[
+ ['aviso','Leve','Palavra Dada','Você avisa o golpe antes: −2 na Defesa. Em troca, +1 dado nas técnicas.',{def:-2,dT:1}],
+ ['pes','Leve','Pés no Chão','Anda 3 m a menos por turno. Em troca, +2 em todo dano.',{des:-2,dn:2}],
+ ['aberto','Médio','Corpo Aberto','−4 na Defesa. Em troca, +1d20 nos ataques.',{def:-4,dado:1}],
+ ['fome','Médio','Fome de Energia','Técnicas custam 2 a mais. Em troca, +2 na dificuldade de resistir a elas.',{custo:-2,dt:2}],
+ ['vida','Médio','Vida Emprestada','−1 PV por nível. Em troca, +3 Pontos de Técnica.',{pvn:-1}],
+ ['tudo','Grave','Tudo ou Nada','−3 PV por nível. Em troca, libera técnicas um nível antes.',{pvn:-3}]
+];
+const PROPJ=[['opressivo','Opressivo','Inimigos dentro têm −5 na Defesa.'],['amplificador','Amplificador','+1d6 + Energia em todo o seu dano dentro.'],['drenante','Drenante','Inimigos perdem 1d6 de Energia por turno. Criaturas perdem 2d6 de vida.'],['fortaleza','Fortaleza','Dura 1 rodada a mais e soma +5 no choque de domínios.'],['amplo','Amplo','O raio dobra.'],['veloz','Veloz','Não gasta a ação do turno.']];
+const domJ=o=>({n:'Domínio de '+(tecDe(o)?.n||'Sombra'),p:['amplificador','opressivo'],...(o.dom||{})});
+const nPropJ=o=>2+(NIV(o)>=16)+(NIV(o)>=20);
+const TRIJ={
+ Lutador:{'Punho Divergente':['Seus golpes têm um segundo impacto atrasado.',[3,'Impacto Atrasado','+1d10 no primeiro golpe corpo a corpo do turno.',{fur:'1d10'}],[9,'Faísca Negra','Black Flash com 19 ou 20.',{bf:1}],[15,'Ritmo','+1d20 nos ataques corpo a corpo.',{dadoC:1}],[20,'Estado Zero','Black Flash com 18 ou mais.',{bf:1}]],
+  'Mestre de Armas':['Uma arma vira parte do seu corpo.',[3,'Arma Escolhida','+2 no acerto e no dano corpo a corpo.',{atqC:2,dnC:2}],[9,'Ataque Extra','Dois golpes corpo a corpo por ação.',{atqs:2}],[15,'Corta-couraça','Seus golpes ignoram 5 de RD.',{perf:5}],[20,'Golpe Mestre','Crítico com 19 ou 20 e +6 de dano.',{crit:1,dnC:6}]],
+  Muralha:['Você é a parede entre o grupo e o perigo.',[3,'Pele de Pedra','Todo dano recebido diminui em 2 + 1 a cada 4 níveis.',o=>({rd:2+Math.floor(NIV(o)/4)})],[9,'Provocar','Inimigos perto de você ficam abalados se falharem.',{},o=>[HAB('Provocar','escudo',0,'',{t:'area',r:4.5,res:'Presença',cd:['abalado',2],solta:1,usos:2})]],[15,'Não Caio','Uma vez por combate, fica com 1 PV em vez de cair.',{vida1:1}],[20,'Bastião','A redução de dano dobra.',o=>({rd:2+Math.floor(NIV(o)/4)})]]},
+ Especialista:{Refinado:['Precisão acima de tudo.',[3,'Revelar a Técnica','+2 na dificuldade de resistir às suas técnicas.',{dt:2}],[9,'Economia','Técnicas custam 1 a menos.',{custo:1}],[15,'Técnica Máxima','+3 dados em toda técnica.',{dT:3}],[20,'Domínio Perfeito','+5 no choque de domínios e +2 na dificuldade.',{dt:2,choque:5}]],
+  'Versátil':['Um truque para cada situação.',[3,'Repertório','+3 Pontos de Técnica.'],[9,'Mãos Livres','Técnicas custam 1 a menos.',{custo:1}],[15,'Fluxo','Técnicas custam mais 1 a menos.',{custo:1}],[20,'Duas de uma Vez','Uma ação a mais por turno.',{acx:1}]],
+  Destruidor:['Mais força, sempre.',[3,'Sobrecarga','+1 dado em toda técnica.',{dT:1}],[9,'Atravessar','Suas técnicas ignoram 10 de RD.',{perf:10}],[15,'Ponto Fraco','Crítico de técnica com 19 ou 20.',{critT:1}],[20,'Fim de Linha','+4 dados em toda técnica.',{dT:4}]]},
+ Controlador:{'Mestre de Shikigami':['Um exército de papel e energia.',[3,'Mais Um','Uma invocação ativa a mais.',{inv:1}],[9,'Fusão','Invocações causam +1d8 de dano.',{invD:1}],[15,'Reforço','Invocações com o dobro de vida.',{invPV:1}],[20,'Shikigami Supremo','Invocações um grau acima.',{invG:1}]],
+  'Domador de Maldições':['Você captura o que derrota.',[3,'Coleira','Uma vez por combate, chama uma maldição capturada.',{},o=>[HAB('Soltar Maldição','caveira',9,'',{t:'inv',gr:Math.min(3,Math.floor(NIV(o)/6)),bi:'gosma',usos:1,solta:1})]],[9,'Matilha','Uma invocação ativa a mais.',{inv:1}],[15,'Alfa','Invocações causam +1d8 de dano.',{invD:1}],[20,'Turbilhão','Funde tudo num ataque de 12d8, uma vez por combate.',{},()=>[HAB('Turbilhão','caveira',18,'12d8+[Energia]',{t:'area',r:4.5,tec:1,usos:1})]]],
+  Estrategista:['Vence quem pensa antes.',[3,'Comando Rápido','Um aliado anda 6 m a mais e acerta melhor neste turno.',{},()=>[HAB('Comando','mao',18,'',{t:'buf',c:2,solta:1,ef:{comando:efD('Comandado',2,{des:4,atq:2})}})]],[9,'Achar a Falha','Marca um inimigo: todos acertam ele mais fácil.',{},()=>[HAB('Achar a Falha','mira',18,'',{t:'area',r:0,res:'Presença',cd:['desprevenido',2],solta:1,usos:2})]],[15,'Plano Perfeito','Uma vez por combate, +1d20 para todo o grupo.',{},()=>[HAB('Plano Perfeito','estrela',0,'',{t:'buf',r:18,todos:1,usos:1,ef:{plano:efD('Plano Perfeito',2,{dado:1})}})]],[20,'Sempre Prontos','+2 na sua Defesa e +2 dados na iniciativa.',{def:2,ini:2}]]},
+ Suporte:{'Médico Reverso':['Ninguém morre no seu turno.',[3,'Limpar','Sua cura também tira condições ruins.',{limpa:1}],[9,'À Distância','Mãos Reversas alcança 9 m.',{curaA:9}],[15,'Regenerar','+2 dados na cura.',{curaD:2}],[20,'Voltar','Uma vez por combate, levanta quem caiu com 50 PV.',{},()=>[HAB('Voltar','cruz',9,'50',{t:'cura',caido:1,usos:1})]]],
+  Barreirista:['Paredes que ninguém vê.',[3,'Cortina','O grupo perto de você recebe 3 a menos de dano por 2 turnos.',{},()=>[HAB('Cortina','casa2',0,'',{t:'buf',r:9,todos:1,c:3,solta:1,ef:{cortina:efD('Cortina',2,{rd:3})}})]],[9,'Muralha','Um aliado recebe 10 a menos de dano por 1 turno.',{},()=>[HAB('Muralha','escudo',9,'',{t:'buf',c:4,solta:1,ef:{muralha:efD('Muralha',1,{rd:10})}})]],[15,'Selar','Prende uma maldição por 2 turnos.',{},()=>[HAB('Selar','grade',9,'',{t:'area',r:0,tec:1,c:8,res:'Presença',cd:['paralisado',2]})]],[20,'Santuário','Domínios não acertam você de graça.',{imuG:1}]],
+  Analista:['Conhecer o inimigo é metade da luta.',[3,'Analisar','Revela a guarda do inimigo: Defesa 5 menor por 2 turnos.',{},()=>[HAB('Analisar','lupa',18,'',{t:'area',r:0,res:'Presença',cd:['desprevenido',2],solta:1})]],[9,'Ponto Certo','+2 em todo o seu dano e no acerto.',{dn:2,atq:2}],[15,'Aviso','Um aliado ganha +5 na Defesa por 1 turno.',{},()=>[HAB('Aviso','escudo',18,'',{t:'buf',c:3,solta:1,ef:{aviso:efD('Avisado',1,{def:5})}})]],[20,'Leitura Total','Seus ataques ignoram 10 de RD.',{perf:10}]]},
+ Restringido:{'Físico Supremo':['O corpo humano no limite.',[3,'Além do Humano','+1 em Força e Agilidade.',{at:{Força:1,Agilidade:1}}],[9,'Disparada','Anda 9 m a mais por turno.',{des:6}],[15,'Invisível ao Domínio','Domínios não acertam você de graça.',{imuG:1}],[20,'Olhos Abertos','Ignora 10 de RD e +2 na Defesa.',{perf:10,def:2}]],
+  'Arsenal Ambulante':['Uma arma para cada problema.',[3,'Bem Armado','+2 no dano corpo a corpo.',{dnC:2}],[9,'Troca Rápida','Dois golpes por ação.',{atqs:2}],[15,'Grau Acima','+1d6 em todo golpe corpo a corpo.',{dC:'1d6'}],[20,'Peça Especial','+2d6 em todo golpe corpo a corpo.',{dC:'2d6'}]],
+  'Caçador':['Segue, espera e termina.',[3,'Faro','+3 em todas as perícias.',{per:3}],[9,'Bote','+3d6 no primeiro golpe de cada turno.',{fur:'3d6'}],[15,'Golpe Mortal','+4d6 em quem está com menos de um quarto da vida.',{exec:'4d6'}],[20,'Antes de Todos','+3 dados na iniciativa e +1d20 nos ataques.',{ini:3,dado:1}]]}
+};
+PODER.jujutsu={aum:[5,10,15,20],maxA:5,rotTri:'Caminho',nTri:3,
+ escolhas(o,n){const r=o.cls==='Restringido',tal=o.tal||[],T=TRIJ[o.cls]||{},s=[secAt(o)];
+  if(!r)s.push({k:'tec',n:'Técnica inata',t:'O seu poder. As habilidades dela vão liberando com o nível.',um:1,max:1,ops:[...(REC_TEC[o.cls]||[]),...Object.keys(TECJ).filter(k=>!REC_TEC[o.cls]?.includes(k))].map(k=>({v:k,n:TECJ[k].n,t:TECJ[k].t,i:TECJ[k].i,cor:TECJ[k].cor})).concat({v:'propria',n:'Criar a minha',t:'Você dá o nome e monta cada habilidade.',i:'lapis'})});
+  if(!r&&o.tec==='propria')s.push({k:'tecH',n:'Habilidades da técnica',livre:1,max:99,ops:[]});
+  if(n>=3)s.push({k:'tri',n:'Caminho',t:'Muda o jeito de jogar e dá um poder novo nos níveis 3, 9, 15 e 20.',um:1,max:1,ops:Object.keys(T).map(k=>({v:k,n:k,t:T[k][0]}))});
+  if(n>=2)s.push({k:'tal',n:'Talentos',t:'Um a cada dois níveis.',max:Math.floor(n/2),ops:TALJ.map(([v,m,t,f,q])=>({v,n:m,t:t+(q?` Precisa de ${q}.`:''),ok:tal.includes(v)||!f||!!f(o),rep:v==='ampliada'||v==='treino'}))});
+  s.push(secPer(o));if(tal.includes('expansao'))s.push({k:'dom',n:'Seu domínio',livre:1,max:1,ops:[]});
+  s.push({k:'votos',n:'Votos vinculantes',t:'Uma desvantagem de verdade em troca de um bônus. Até 2, se quiser.',livre:1,vazio:1,max:2,ops:VOTOSJ.filter(v=>!r||!['aviso','fome','vida','tudo'].includes(v[0])).map(([v,p,m,t])=>({v,n:m,t:`${p}. ${t}`}))});return s},
+ tracos(o,n){const L=[],T=TRIJ[o.cls]?.[o.tri],r=o.cls==='Restringido';
+  L.push(...({Lutador:[[1,'Golpe Reforçado','Ao acertar um golpe, gaste 2 de Energia para somar dano. Fica mais forte a cada 5 níveis.'],[1,'Corpo Treinado','Seu soco vale como arma: 1d8, depois 1d10 e 1d12.']],Especialista:[[1,'Domínio da Técnica','Mais Pontos de Técnica, e o domínio chega no nível 10.'],[1,'Canalizar','Uma vez por combate, a próxima técnica sai com 2 dados a mais.',{},()=>[HAB('Canalizar','estrela',0,'',{t:'buf',solta:1,usos:n>=10?2:1,ef:{canal:efD('Canalizando',1,{dT:2+Math.floor(n/6)},{gasta:'tec'})}})]]],Controlador:[[1,'Comando','Invocações custam metade para aprender e agem no seu turno sem gastar a sua ação.'],[1,'Shikigami','Um espírito de papel sempre ao seu lado para atacar.']],Suporte:[[1,'Mãos Reversas','Cura 2d8 + Energia. Cresce a cada 4 níveis.'],[1,'Escudo','Protege um aliado do próximo perigo.']],Restringido:[[1,'Corpo Celestial','Sem energia e sem técnica. Em troca, mais pontos de atributo, que chegam a 4 logo no começo.'],[1,'Ímpeto','No lugar da Energia, você usa a força do corpo em golpes brutais.']]}[o.cls]||[]));
+  for(const x of(T||[]).slice(1)){const m=typeof x[3]==='function'?x[3](o):x[3];L.push([x[0],x[1],x[2],m,x[4]])}
+  for(const t of o.tal||[]){const q=TALJ.find(x=>x[0]===t);if(q)L.push([1,q[1],q[2],q[5]])}
+  for(const v of o.votos||[]){const q=VOTOSJ.find(x=>x[0]===v);if(q)L.push([1,'Voto: '+q[2],q[3],q[4]])}return L},
+ extra(o,n){const t=o.tal||[],L=[],r=o.cls==='Restringido';if(t.includes('reversa'))L.push(HAB('Energia Reversa','cruz',0,`${2+(n>=12)+(n>=18)}d8+[Energia]`,{t:'eu',c:3,solta:1}));if(t.includes('reversaX'))L.push(HAB('Reversa Externa','cruz',1.5,`${3+(n>=16)}d8+[Energia]`,{t:'cura',c:5}));if(t.includes('simples'))L.push(HAB('Domínio Simples','casa2',0,'',{t:'buf',c:3,solta:2,ef:{dsimples:efD('Domínio Simples',2,{imuG:1})}}));if(t.includes('amplifica'))L.push(HAB('Amplificação','casa2',0,'',{t:'buf',c:5,solta:2,ef:{amplif:efD('Amplificação',1,{rd:15},{i:1})}}));if(t.includes('inversao'))L.push(HAB('Inversão','ir',0,`${6+(n>=16?4:0)}d6+[Energia]`,{t:'area',r:4.5,tec:1,usos:1,res:'Vigor',cd:['caido',1]}));
+  if(t.includes('expansao')){const D=domJ(o),p=(D.p||[]).slice(0,nPropJ(o)),ab=t.includes('aberto');L.push(HAB('Expansão de Domínio','casa2',0,'',{t:'dom',tec:1,c:ab?12:15,...(p.includes('veloz')?{solta:1}:{}),dom:{n:D.n,p,r:15*(p.includes('amplo')?2:1)*(ab?1.5:1)}}))}
+  L.push(HAB('Voto Momentâneo','estrela',0,'',{t:'buf',usos:1,...(t.includes('rapido')?{solta:2}:{solta:1}),ef:{votom:efD('Voto Momentâneo',1,{dado:1,dn:4+n,def:-5})}}));return L}
+};
+const REC_TEC={Lutador:['impacto','peso'],Especialista:['brasa','trovao'],Controlador:['bestiario','fios'],Suporte:['costura','nevoa']};
+const secAt=o=>{const P=PODER[o.sis],n=NIV(o),q=P.aum.filter(l=>n>=l).length*(P.pAum||1);return{k:'mais',n:'Atributos do nível',t:P.pAum?'Pontos ganhos subindo de nível. O máximo é 20.':'Um ponto a mais em alguns níveis. O máximo é 5.',max:q,ops:SIS[o.sis].att.map(a=>({v:a,n:a}))}};
+LUTA.jujutsu={prof:profD,res:'Agilidade',busca:'Intelecto',dt:(o,h)=>10+Math.floor(NIV(o)/2)+valor(o,o.cls==='Restringido'?'Força':'Energia')+(soma(o).dt||0),critN:'Black Flash!',crit2:1,
+ habs(o,n){const S=soma(o),L=[],c=o.cls;
+  if(c==='Restringido')L.push(HAB('Ferramenta amaldiçoada','espada',1.5,`${1+(n>=5)+(n>=10)+(n>=15)}d6+${1+(n>=8)}d4+[Força]`,{att:'Força',perto:1,arm:1}),HAB('Golpe Brutal','machado',1.5,`${3+Math.floor(n/3)}d6+[Força]`,{att:'Força',perto:1,c:2}),HAB('Arremesso','arco',9,`${1+(n>=8)}d6+[Força]`,{att:'Agilidade',arm:1}),HAB('Arrancada','ir',0,'',{t:'mov',des:6,c:1,solta:1}),HAB('Esquiva Impossível','folha',0,'',{t:'buf',c:2,solta:2,ef:{esquiva:efD('Esquivando',1,{def:5},{i:1})}}));
+  else L.push(HAB('Soco','punho',1.5,(c==='Lutador'?n>=14?'1d12':n>=8?'1d10':'1d8':'1d4')+'+[Força]',{att:'Força',perto:1,arm:1,ref:c==='Lutador'?{n:'Golpe Reforçado',d:`${2+Math.floor(n/5)}d6`,c:Math.max(1,2-(S.custo>0?1:0))}:0}));
+  for(const h of tecHabs(o))L.push(habJ(o,h));
+  if(c==='Controlador')L.push(HAB('Shikigami','olho',9,`${1+Math.floor(n/4)}d8+[Energia]`,{att:'Energia',c:1,solta:1}));
+  if(c==='Suporte')L.push(HAB('Mãos Reversas','cruz',S.curaA||1.5,`${2+Math.floor(n/4)}d8+[Energia]`,{t:'cura',c:2}),HAB('Escudo','escudo',9,'',{t:'buf',c:2,solta:1,...(o.tal?.includes('escudoA')?{alc:0,r:3,todos:1}:{}),ef:{escudo:efD('Escudo',1,{rd:5+Math.floor(n/2)})}}));
+  return L.concat(PODER.jujutsu.extra(o,n))}};
