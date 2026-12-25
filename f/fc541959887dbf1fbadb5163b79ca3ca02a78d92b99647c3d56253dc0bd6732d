@@ -1,0 +1,21 @@
+/* utilidades, cores, retratos */
+const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const calmo=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const CORES=['#e0485f','#8b5cf6','#2f9be8','#1fa37a','#e39a2d','#d8d2c4'];
+const DADOS={sistema:['Do sistema',''],marfim:['Marfim','#efe4cb'],sangue:['Sangue','#b3172f'],mar:['Mar','#1d6fd1'],ouro:['Ouro','#d9a227'],onix:['Ônix','#34343f']};
+
+/* ---------- retrato ---------- */
+const CAB=[
+ '<path fill="H" d="M36 62c-3-30 12-42 26-42s28 12 23 42c-3-11-8-17-14-20-9 5-22 6-29 4-3 4-5 9-6 16z"/>',
+ '<path fill="H" d="M33 108c-6-36-4-88 28-88s34 50 28 88c-8-8-9-38-13-62-10 4-22 4-30 0-3 24-5 54-13 62z"/>',
+ '<path fill="H" fill-rule="evenodd" d="M24 116c0-58 8-100 37-102 28 2 36 44 36 102-10-12-14-16-15-40-1-22-8-36-21-36S41 54 40 76c-1 24-6 28-16 40z"/>',
+ '<path fill="H" d="M18 52c14-6 24-7 26-12 2-18 8-26 17-26s15 8 17 26c2 5 12 6 26 12-20 9-66 9-86 0z"/>',
+ '<path fill="H" d="M37 56c-4-26 10-38 24-38 16 0 28 12 24 38-6-10-40-12-48 0z"/><path fill="H" d="M41 72h40c1 14-7 27-20 27S40 86 41 72z"/>',
+ '<circle cx="61" cy="17" r="11" fill="H"/><path fill="H" d="M37 60c-4-26 10-36 24-36s28 10 24 36c-5-12-11-17-24-17s-20 5-24 17z"/>'];
+const HN=['Cabelo curto','Cabelo longo','Capuz','Chapéu','Máscara','Coque'];
+/* artes: para somar outra, ponha o arquivo em img/ e o nome aqui, sempre no fim */
+const ARTES=[['img/r1.webp','Kauan'],['img/r2.webp','Rennan'],['img/r3.webp','Bruno']],A0=6;
+/* na sessão, quem tem modelo 3D aparece sempre em 3D (fotos do modelo feitas por fonte3d/folha3d.py) */
+const retrato=vis=>view==='sala'&&EM3D[vis]?`img/3d/${EM3D[vis]}-r.webp`:ARTES[vis-A0]?.[0];
+const busto=(vis,cor,sis)=>{const arte=ARTES[vis-A0];if(arte)return`<svg viewBox="0 0 120 160" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><image href="${retrato(vis)}" width="120" height="160" preserveAspectRatio="xMidYMid slice"/></svg>`;vis=CAB[vis]?vis:0;cor=CORES.includes(cor)?cor:CORES[0];const s=SIS[sis]?SIS[sis].v:{s2:'#333',ln:'#555'};
+ return `<svg viewBox="0 0 120 160" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><path fill="${s.s2}" d="M0 0h120v160H0z"/><circle cx="61" cy="64" r="50" fill="${s.ln}"/><path fill="${cor}" d="M4 160c0-36 24-50 42-54h30c18 4 40 18 40 54z"/><path fill="#000" opacity=".28" d="M66 106h10c18 4 40 18 40 54H78z"/><path fill="#c99a7c" d="M50 84h22v24c-6 8-16 8-22 0z"/><path fill="#ecc3a3" d="M39 56c0-20 10-28 22-28s22 8 22 28c0 22-10 36-22 36S39 78 39 56z"/><path fill="#c99a7c" d="M66 28c11 2 17 11 17 28 0 21-9 35-20 36 8-10 12-40 3-64z"/><path fill="#1b1420" d="M47 60h9v5h-9zM67 60h9v5h-9z"/>${CAB[vis].replace(/H/g,vis===2?cor:'#2a1d28')}</svg>`};
