@@ -1,3 +1,4 @@
+1.14.0  20261225205115  Bestiário em cada sistema, com 334 criaturas de D&D prontas para a mesa.
 1.13.1  20261225195512  Casa ou sala fechada fica preta para quem está fora, e o personagem só anda até onde enxerga.
 1.13.0  20261225191603  Novo sistema: Chamado de Cthulhu, com tema, criaturas, mapa e tutorial
 1.12.1  20261225181302  Menus rolando com o dedo na sessão e no editor
