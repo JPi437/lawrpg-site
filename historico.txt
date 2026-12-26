@@ -1,3 +1,4 @@
+1.16.0  20261226053321  25 criaturas de Ordem em 3D: Sangue refeito, Morte completa e o Anjo; Enigma de Medo
 1.15.0  20261226010555  Seis ameaças de Ordem com modelo 3D animado, ficha completa e resistências
 1.14.1  20261225212453  Atualização mais rápida: artes do bestiário em poucos arquivos e andamento do download na tela.
 1.14.0  20261225205115  Bestiário em cada sistema, com 334 criaturas de D&D prontas para a mesa.
