@@ -1,3 +1,4 @@
+1.17.0  20261226131436  15 criaturas novas de Ordem (Conhecimento completo e as primeiras de Energia), brilho de verdade, golpes proprios para cada ataque e passo mais lento
 1.16.0  20261226053321  25 criaturas de Ordem em 3D: Sangue refeito, Morte completa e o Anjo; Enigma de Medo
 1.15.0  20261226010555  Seis ameaças de Ordem com modelo 3D animado, ficha completa e resistências
 1.14.1  20261225212453  Atualização mais rápida: artes do bestiário em poucos arquivos e andamento do download na tela.
