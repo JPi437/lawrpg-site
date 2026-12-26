@@ -1,0 +1,33 @@
+/* Habilidades, criaturas e itens. Alcance (alc) e raio (r) em metros; 1 quadrado = 1,5 m.
+   t: atq = rola acerto e depois dano · area = todos no círculo resistem · cura · eu = em si mesmo · mana = devolve energia · livre = só conta a história
+   d: dano ou cura; [Força] vira o valor do atributo · c: custo em energia · usos: vezes por descanso · ref: reforço opcional na hora do dano · solta: não gasta a ação do turno */
+const HAB=(n,i,alc,d,o={})=>({id:n.normalize('NFD').replace(/[^a-zA-Z]/g,'').toLowerCase().slice(0,18),n,i,t:'atq',alc,d,...o});
+/* contas e habilidades de cada sistema: poderes-<sistema>.js */
+const LUTA={};
+/* criaturas: nome, vida, defesa, bônus para resistir, dificuldade dos ataques em área, ataques */
+const CRI=(n,pv,df,re,dt,habs)=>Object.assign([n,pv],{df,re,dt,habs});
+const BICHOS={
+ sombra:CRI('Sombra',20,12,3,11,[HAB('Garra','adaga',1.5,'1d8+2',{ex:'2d20+4',perto:1}),HAB('Braço comprido','punho',4.5,'1d6',{ex:'2d20+3',perto:1})]),
+ vulto:CRI('Vulto',16,12,3,12,[HAB('Punhal','adaga',1.5,'1d6+2',{ex:'2d20+4',perto:1}),HAB('Rajada sombria','raio',9,'1d8+2',{ex:'2d20+4'}),HAB('Névoa','chama',9,'1d8',{t:'area',r:3})]),
+ fera:CRI('Fera',18,13,3,11,[HAB('Mordida','punho',1.5,'1d8+2',{ex:'2d20+4',perto:1}),HAB('Bote','machado',4.5,'1d6+2',{ex:'2d20+4',perto:1})]),
+ gosma:CRI('Gosma',12,9,2,11,[HAB('Tentáculo','punho',1.5,'1d6+1',{ex:'1d20+3',perto:1}),HAB('Cuspe ácido','chama',6,'1d6',{t:'area',r:1.5})]),
+ boca:CRI('Boca',60,15,7,15,[HAB('Mordida','punho',3,'2d8+4',{ex:'3d20+7',perto:1}),HAB('Rugido','raio',0,'2d6',{t:'area',r:6})]),
+ mutilador:CRI('Mutilador',40,14,5,13,[HAB('Machado','machado',1.5,'1d12+3',{ex:'3d20+5',perto:1}),HAB('Espada','espada',3,'1d8+3',{ex:'3d20+5',perto:1})]),
+ pessoa:CRI('Pessoa',10,10,0,10,[HAB('Soco','punho',1.5,'1d4',{ex:'1d20+1',perto:1}),HAB('Pistola','arco',18,'1d10',{ex:'1d20+2'})]),
+ /* só no Chamado de Cthulhu; os números de lá ficam em BIC */
+ ...Object.fromEntries([['abissal','Abissal'],['carnical','Carniçal'],['migo','Mi-Go'],['byakhee','Byakhee'],['cria','Cria estelar'],['shoggoth','Shoggoth']].map(([k,n])=>[k,Object.assign(CRI(n,20,12,3,11,[HAB('Garras','adaga',1.5,'1d8+2',{ex:'2d20+4',perto:1})]),{so:'cthulhu'})]))
+};
+/* força da criatura: 0 a 4. Cada sistema dá o seu nome e a sua escala */
+const GRN={jujutsu:['Grau 4','Grau 3','Grau 2','Grau 1','Especial'],ordem:['VD 20','VD 60','VD 120','VD 200','VD 300'],dnd:['ND 1','ND 3','ND 7','ND 12','ND 18'],cthulhu:['Comum','Forte','Feroz','Antigo','Colossal']};
+const GRX={jujutsu:{pv:[1,4,10,20,40],df:[0,3,6,9,13],n:[0,1,1,2,3],b:[0,3,7,11,16],d:['','+1d8+2','+2d8+4','+4d8+6','+6d8+8'],re:[0,4,8,12,17],dt:[0,3,6,9,13],rd:[0,0,0,5,10]},ordem:{pv:[1,2.5,5,9,16],df:[0,3,6,9,13],n:[0,1,1,2,3],b:[0,3,7,11,16],d:['','+1d6+2','+2d8+2','+3d8+6','+5d8+8'],re:[0,4,8,12,17],dt:[0,3,6,9,13],rd:[0,0,2,5,10]},dnd:{pv:[1,2.5,6,10,18],df:[0,2,3,5,7],n:[0,0,0,0,0],b:[0,1,4,7,10],d:['','+1d8','+2d8+2','+4d8+3','+6d8+5'],re:[0,2,4,6,9],dt:[0,2,4,6,8],rd:[0,0,0,0,0]}};
+const criC=new Map(),cri=(k,g,s)=>{if(BESK[k]&&(BESK[k].so||'dnd')===s)return BESK[k];const c=k+g+s;if(criC.has(c))return criC.get(c);if(s==='cthulhu'){const r=criCt(BICHOS[k]?k:'sombra',Math.max(0,Math.min(4,g|0)));criC.set(c,r);return r}const B=BICHOS[k]||BICHOS.sombra,G=GRX[s]||GRX.jujutsu;g=Math.max(0,Math.min(4,g|0));const r={n:B[0],pv:Math.round(B[1]*G.pv[g]/5)*5||B[1],df:B.df+G.df[g],re:B.re+G.re[g],dt:B.dt+G.dt[g],rd:G.rd[g],gr:g,habs:B.habs.map(h=>({...h,d:h.d+G.d[g],...(h.ex?{ex:h.ex.replace(/^(\d*)d20\+(\d+)$/,(_,n,b)=>`${(+n||1)+G.n[g]}d20+${+b+G.b[g]}`)}:{})}))};if(!g)r.pv=B[1];if(s==='jujutsu'&&g>2)r.habs.push(HAB(g>3?'Expansão de Domínio':'Domínio Incompleto','casa2',0,'',{t:'dom',tec:1,dom:{n:'Domínio de '+B[0],p:g>3?['opressivo','amplificador']:[],r:g>3?15:9}}));criC.set(c,r);return r};
+/* itens que fazem algo. O jogo reconhece pelo começo do nome; qualquer outro item pode ser usado só na história */
+const ITENS=[HAB('Poção de cura','cruz',1.5,'2d4+2',{t:'cura'}),HAB('Kit médico','cruz',1.5,'1d8+2',{t:'cura'}),HAB('Energético','raio',0,'1d4+1',{t:'mana'}),HAB('Faca de arremesso','adaga',9,'1d4+2',{ex:'2d20+4'}),HAB('Granada','raio',12,'3d6',{t:'area',r:3,dtf:13}),HAB('Talismã explosivo','chama',9,'2d6',{t:'area',r:1.5,dtf:13}),HAB('Água benta','folha',6,'2d6',{ex:'2d20+4'})];
+/* itens do Chamado de Cthulhu */
+const ITENSC=[HAB('Bandagens','cruz',1.5,'',{t:'soc',per:'Primeiros Socorros',bo:1}),HAB('Banana de dinamite','raio',12,'4d10',{t:'area',r:3,res:'Destreza'}),HAB('Coquetel molotov','chama',9,'2d6',{t:'area',r:1.5,res:'Destreza',cd:['queimando',3]}),HAB('Lanterna','sol',4.5,'',{t:'livre'}),HAB('Pé de cabra','machado',1.5,'',{t:'livre'})];
+const ITENSde=s=>s==='cthulhu'?ITENSC:ITENS;
+const itemDe=(n,sx=view==='sala'?sala?.sis:'')=>{const s=x=>x.normalize('NFD').replace(/[^a-zA-Z ]/g,'').toLowerCase().trim();return ITENSde(sx).find(i=>s(n).startsWith(s(i.n)))};
+const INICIO={jujutsu:['Kit médico','Talismã explosivo'],ordem:['Kit médico','Faca de arremesso'],dnd:['Poção de cura','Faca de arremesso'],cthulhu:['Bandagens','Lanterna','Caderno e lápis']};
+const ACHADOS={jujutsu:['Kit médico','Talismã explosivo','Energético','Chave enferrujada','Foto rasgada','Moedas antigas'],ordem:['Kit médico','Energético','Faca de arremesso','Água benta','Diário incompleto','Chave enferrujada'],dnd:['Poção de cura','Faca de arremesso','Granada','Saco de moedas','Mapa rasgado','Anel de cobre'],cthulhu:['Bandagens','Recorte de jornal','Chave de latão','Diário manchado de sal','Fotografia antiga','Estatueta de pedra verde','Carta sem remetente','Banana de dinamite']};
+/* o que dá para mexer no mapa: [nome, verbo, texto quando é só história] */
+const COISAS={bau:['Baú','Abrir'],caixote:['Caixote','Revistar'],barril:['Barril','Revistar'],estante:['Estante','Procurar na'],balcao:['Balcão','Procurar no'],carro:['Carro','Revistar'],cama:['Cama','Olhar embaixo da'],barraca:['Barraca','Revistar'],lapide:['Lápide','Examinar'],maquina:['Máquina','Bater na'],poco:['Poço','Olhar no',['Só dá para ver o próprio reflexo.','Algo se mexeu lá embaixo.','Uma moeda brilha no fundo.']],lareira:['Lareira','Olhar a',['As brasas ainda estão quentes.','Tem papel queimado no meio da cinza.','O fogo estala e muda de cor por um segundo.']]};
