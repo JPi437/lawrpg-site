@@ -59,6 +59,15 @@ const COND={
  imovel:{n:'Imóvel',i:'x',t:'Não sai do lugar.',m:{mov:0}},
  lento:{n:'Lento',i:'menos',t:'Anda metade.',m:{mov:.5}},
  paralisado:{n:'Paralisado',i:'gelo',t:'Perde o turno. De perto, todo acerto é crítico.',m:{nao:1,vs:1,mov:0,par:1}},
+ acelerado:{n:'Acelerado',i:'raio',t:'Se andar e agir no mesmo turno, sofre 4d12 de Energia.'},
+ alquebrado:{n:'Alquebrado',i:'raio',t:'Suas habilidades custam 1 PE a mais.'},
+ confuso:{n:'Confuso',i:'olho',t:'No começo de cada turno rola 1d6: 1 anda sem rumo, 2 ou 3 perde o turno, 4 ou 5 ataca quem estiver mais perto, 6 volta ao normal.'},
+ fascinado:{n:'Fascinado',i:'olho',t:'Não faz nada além de olhar. Qualquer golpe que ele receba quebra o transe.',m:{nao:1}},
+ natela:{n:'Preso na tela',i:'grade',t:'Está dentro da televisão. Perde o turno e 2d12 de Sanidade por turno. Cada 50 de dano na criatura dá uma chance de sair.',m:{nao:1,mov:0},dvs:'2d12'},
+ esquecido:{n:'Memória devorada',i:'olho',t:'Esqueceu completamente de uma pessoa. Quem era, o mestre decide.'},
+ estrangulado:{n:'Estrangulado',i:'grade',t:'Preso pelos cabelos e sem ar. Não anda, um dado a menos e fácil de acertar. No começo de cada turno, o jogo rola Reflexos DT 35 para escapar.',m:{mov:0,dado:-1,vs:1},sai:['Agilidade',35]},asfixiado:{n:'Asfixiado',i:'gota',t:'Uma água que não existe enche os pulmões. Um dado a menos. No começo de cada turno, o jogo rola Fortitude DT 35 para sair.',m:{dado:-1},sai:['Vigor',35]},
+ vulenergia:{n:'Vulnerável a Energia',i:'raio',t:'Dano de Energia dobrado até o fim da cena.'},
+ infectado:{n:'Infectado',i:'caveira',t:'Vírus do infecticídio: as mãos tremem, as pupilas mudam de cor e começam as alucinações. Em algumas horas vira parte da horda.'},
  queimando:{n:'Queimando',i:'chama',t:'Perde 1d6 de vida por turno.',dv:'1d6'},
  sangrando:{n:'Sangrando',i:'gota',t:'Perde 1d6 de vida por turno se não resistir.',dv:'1d6',sv:15},
  tecnica:{n:'Técnica queimada',i:'x',t:'Não usa a técnica inata.',m:{sem:1}},
@@ -68,9 +77,9 @@ const COND={
  insano:{n:'Perdido',i:'olho',t:'O Outro Lado venceu a mente. Só o mestre traz de volta.',m:{nao:1}},
  morto:{n:'Morto',i:'caveira',t:'Não resistiu.'}
 };
-const CONDM=['abalado','apavorado','atordoado','caido','cego','enredado','envenenado','lento','imovel','paralisado','queimando','sangrando','exausto','desprevenido'];
+const CONDM=['abalado','apavorado','atordoado','caido','cego','enredado','envenenado','lento','imovel','paralisado','queimando','sangrando','exausto','desprevenido','acelerado','alquebrado','infectado','vulenergia','confuso','fascinado','natela','esquecido','asfixiado','estrangulado'];
 Object.assign(ICO,{grade:'M5 4v16M12 4v16M19 4v16M3 8h18M3 16h18',gota:'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z',gelo:'M12 2v20M3.500 7l17 10M20.500 7l-17 10M12 6l-2-2M12 6l2-2M12 18l-2 2M12 18l2 2',estrela:'M12 3l2.700 5.800 6.300.8-4.600 4.300 1.200 6.200L12 17l-5.600 3.100 1.200-6.200L3 9.600l6.300-.8z',seta2:'M12 20V5M6 11l6-6 6 6',casa2:'M4 20a8 8 0 0 1 16 0M4 20h16M12 12V8M8 6.500l1.500 2M16 6.500l-1.500 2',chapeu:'M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5M22 9v6',sol:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M5 5l1.800 1.800M17.200 17.200L19 19M19 5l-1.800 1.800M6.800 17.200L5 19'});
 const efD=(n,t,m,x={})=>({n,t,m,...x});/* efeito passageiro: t = turnos (99 = combate todo), i:1 = acaba no começo do próprio turno */
 /* o que vem pela internet é limpo antes de valer */
-const NUMM=['def','rd','atq','atqC','dado','dadoC','dn','dnC','dnT','dT','dt','crit','critT','perf','vs','vsC','nao','mov','sem','des','reg','resF','par','acx','imuG'];
+const NUMM=['def','rd','atq','atqC','dado','dadoC','dadoL','dn','dnC','dnT','dT','dt','crit','critT','perf','vs','vsC','nao','mov','sem','des','reg','resF','par','acx','imuG'];
 const limpaEf=ef=>{const r={};for(const k of Object.keys(ef||{}).slice(0,12)){if(!/^[\wÀ-ÿ-]{1,24}$/.test(k))continue;const e=ef[k];if(!e||typeof e!=='object')continue;const x={t:Math.max(1,Math.min(99,Math.round(+e.t)||1))};if(e.i)x.i=1;if(['tec','atq','teste'].includes(e.gasta))x.gasta=e.gasta;if(e.de)x.de=String(e.de).slice(0,40);if(!COND[k]){x.n=String(e.n||'Efeito').slice(0,28);x.m={};for(const q of NUMM)if(typeof e.m?.[q]==='number')x.m[q]=Math.max(-30,Math.min(30,e.m[q]));if(/^\d{0,2}d\d{1,2}$/.test(e.m?.dC))x.m.dC=e.m.dC}if(/^\d{0,2}d\d{1,2}$/.test(e.dv))x.dv=e.dv;r[k]=x}return r};
