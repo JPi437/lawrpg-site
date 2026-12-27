@@ -1,3 +1,4 @@
+1.21.0  20261227153033  Gráficos altos: opção nova em Perfil, Efeitos, com luz, sombras, reflexos e chuva muito mais bonitos
 1.20.0  20261227143449  Kauan, Rennan e Bruno em 3D com armas e animações, sistema de NPC com ficha completa e a história das origens de Ordem
 1.19.1  20261227022047  Rolagem com a roda do mouse, teclado e melhorias para o PC
 1.19.0  20261227003541  O Diabo e o Deus da Morte novos, e todos os efeitos de Ordem refeitos: sangue, fogo, rituais, armas e os golpes de cada criatura
