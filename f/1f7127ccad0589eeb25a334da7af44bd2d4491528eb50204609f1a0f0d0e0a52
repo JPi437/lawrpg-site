@@ -1,0 +1,48 @@
+/* teclado e mouse: só fazem alguma coisa quando existem. No mapa: WASD ou setas andam com a câmera, Q e E giram, R e F inclinam, + e − aproximam. */
+const PC=(()=>{
+ const tem=!!window.LAWPC||matchMedia('(hover:hover) and (pointer:fine)').matches,segura=new Set();let roda=0,ant=0,quadro=null;
+ const mapa=()=>view==='sala'||view==='editor',ocupada=()=>indo||!$('#rol').hidden||PALCO.aberto()||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||''),lim=(v,a,b)=>Math.max(a,Math.min(b,v));
+ const EIXO={KeyW:[0,-1],ArrowUp:[0,-1],KeyS:[0,1],ArrowDown:[0,1],KeyA:[-1,0],ArrowLeft:[-1,0],KeyD:[1,0],ArrowRight:[1,0]},OUTRAS=['KeyQ','KeyE','KeyR','KeyF','Equal','NumpadAdd','Minus','NumpadSubtract'];
+ const anda=t=>{const dt=Math.min(.05,(t-ant)/1000);ant=t;const C=MESA.C,m=MESA.mapa;if(!segura.size||!mapa()||!m||ocupada()){roda=0;segura.clear();return}
+  let u=0,v=0;for(const k of segura){const e=EIXO[k];if(e){u+=e[0];v+=e[1]}}const f=(a,b)=>(segura.has(a)?1:0)-(segura.has(b)?1:0);
+  if(u||v){const l=Math.hypot(u,v),e=C.d*.95*dt/l,s=Math.sin(C.az),c=Math.cos(C.az);C.preso=false;C.lenta=false;C.ax=lim(C.ax+(u*c+v*s)*e,0,m.W);C.az_=lim(C.az_+(-u*s+v*c)*e,0,m.H);C.x=C.ax;C.z=C.az_;if(view==='sala')MESA.on.solta?.()}
+  const g=f('KeyE','KeyQ');if(g){C.lenta=false;C.az2+=g*dt*1.9;C.az=C.az2}const i=f('KeyR','KeyF');if(i)C.pi2=lim(C.pi2+i*dt*1.1,.28,1.42);
+  const z=(segura.has('Equal')||segura.has('NumpadAdd')?-1:0)+(segura.has('Minus')||segura.has('NumpadSubtract')?1:0);if(z)C.d2=lim(C.d2*Math.exp(z*dt*1.5),3.2,C.max);MESA.acorda(300);roda=requestAnimationFrame(anda)};
+ /* aperta um botão da tela, se ele existe agora e está liberado */
+ const aperta=(...L)=>{for(const[a,v]of L){const e=[...document.querySelectorAll(`[data-a="${a}"]`)].find(x=>(v===undefined||(x.dataset.v||'')===v)&&!x.disabled&&x.isConnected);if(e){e.click();return true}}return false};
+ /* menus que abrem na lateral: a mesma tecla abre e fecha */
+ const menu=k=>gav===k?fechaGav():(abreGav(k),true);
+ const TECLA={Space:()=>aperta(['centra']),KeyM:()=>aperta(['mudo'])||aperta(['ventra']),KeyG:()=>menu('grupo'),KeyL:()=>menu('cena'),KeyT:()=>aperta(['leque','dados']),KeyH:()=>aperta(['habs','h'],['habs','']),KeyI:()=>aperta(['habs','i'])||aperta(['habs','h'])&&setTimeout(()=>aperta(['habsT','i']),80),KeyC:()=>menu(souMestre()?'inim':'ficha'),KeyP:()=>souMestre()&&menu('mapas'),KeyN:()=>aperta(['proximo'],['fimvez']),KeyB:()=>menu('dados')};
+ const DADOS=['4','6','8','10','12','20','100'];
+ /* números: com os dados abertos rolam d4 a d100; com as habilidades abertas escolhem a primeira, a segunda… */
+ const numero=n=>{const L=habsA?[...document.querySelectorAll('#habs [data-a="usaHab"]')]:[];if(L.length)return L[n-1]&&!L[n-1].disabled?(L[n-1].click(),true):false;return leq==='dados'&&DADOS[n-1]?aperta(['dado',DADOS[n-1]]):false};
+ const AJUDA=[['W A S D ou setas','Mover a câmera'],['Q e E','Girar a câmera'],['R e F','Inclinar a câmera'],['Roda do mouse, + e −','Aproximar e afastar'],['Botão direito e arrastar','Mover a câmera com o mouse'],['Espaço','Voltar para o seu personagem'],['H','Habilidades'],['I','Itens'],['C','Sua ficha (mestre: criaturas)'],['T e depois 1 a 7','Dados, do d4 ao d100'],['1 a 9','Escolher a habilidade da lista'],['N','Passar o turno'],['M','Entrar na chamada, ligar e desligar o microfone'],['G','Grupo'],['L','Cena e notas'],['P','Mapa (mestre)'],['B','Rolagens'],['Esc','Fechar, ou abrir o menu'],...(window.LAWPC?[['F11','Tela cheia'],['Ctrl e + ou −','Aumentar ou diminuir tudo'],['Ctrl e N','Abrir outra janela com outra conta']]:[])];
+ const fecha=()=>{if(!quadro)return false;quadro.remove();quadro=null;return true};
+ const ajuda=()=>{if(fecha())return;quadro=document.createElement('div');quadro.id='atalhos';quadro.innerHTML=`<div role="dialog" aria-label="Atalhos do teclado"><h3>Atalhos do teclado</h3><dl>${AJUDA.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl><button type="button" class="bt p">Fechar</button></div>`;quadro.onclick=e=>{if(e.target===quadro||e.target.closest('button'))fecha()};document.body.append(quadro);quadro.querySelector('button').focus()};
+ addEventListener('keydown',e=>{if(e.code==='F1'){e.preventDefault();return ajuda()}if(quadro){if(e.key==='Escape'){e.stopImmediatePropagation();fecha()}return}if(e.ctrlKey||e.metaKey||e.altKey||!mapa()||ocupada())return;
+  if(EIXO[e.code]||OUTRAS.includes(e.code)){e.preventDefault();segura.add(e.code);if(!roda){ant=performance.now();roda=requestAnimationFrame(anda)}return}
+  if(e.repeat||view!=='sala')return;const n=/^(?:Digit|Numpad)([1-9])$/.exec(e.code);if(n){if(numero(+n[1]))e.preventDefault();return}if(e.code==='Space'&&/BUTTON|A/.test(document.activeElement?.tagName||''))document.activeElement.blur();if(TECLA[e.code]){e.preventDefault();TECLA[e.code]()}},true);
+ addEventListener('keyup',e=>{segura.delete(e.code)},true);addEventListener('blur',()=>segura.clear());
+ if(tem){document.documentElement.classList.add('mouse');
+  /* o nome do botão aparece ao parar o mouse em cima */
+  const DICA={centra:'Espaço',mudo:'M',ventra:'M',proximo:'N',fimvez:'N'},DV={'habs,h':'H','habs,i':'I','aba,ficha':'C','aba,inim':'C','aba,mapas':'P','aba,grupo':'G','aba,cena':'L','leque,dados':'T','aba,dados':'B'};
+  addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;const b=e.target.closest?.('[aria-label]');if(!b||b.title||/^(SECTION|MAIN|NAV|DIV)$/.test(b.tagName))return;const k=DICA[b.dataset.a]||DV[b.dataset.a+','+(b.dataset.v||'')];b.title=b.getAttribute('aria-label')+(k?` (${k})`:'')});
+  const r=$('#res');if(r&&r.textContent==='Toque para rolar')r.textContent='Clique para rolar';
+  /* primeira sessão no computador: conta que existem atalhos */
+  const v=setInterval(()=>{if(view!=='sala')return;clearInterval(v);try{if(localStorage.getItem('lawrpgAtalhos'))return;localStorage.setItem('lawrpgAtalhos','1')}catch{}setTimeout(()=>view==='sala'&&aviso('No computador: WASD move a câmera. Aperte F1 para ver todos os atalhos.'),3500)},1500)}
+ /* ---------- roda e arrastar com o mouse, em qualquer lista ---------- */
+ const rola=(e,x)=>{const c=getComputedStyle(e);return/auto|scroll/.test(x?c.overflowX:c.overflowY)&&(x?e.scrollWidth-e.clientWidth:e.scrollHeight-e.clientHeight)>4},sobe=(e,x)=>{for(let k=e;k&&k!==document.documentElement;k=k.parentElement)if(k.nodeType===1&&rola(k,x))return k;return null};
+ /* carrossel que encaixa: anda um cartão por vez */
+ let passo=0;const encaixa=e=>getComputedStyle(e).scrollSnapType!=='none',cartao=(e,s)=>{const t=performance.now();if(t-passo<260)return;passo=t;const f=e.firstElementChild,n=f?.nextElementSibling,l=n?n.offsetLeft-f.offsetLeft:f?.offsetWidth||200;e.scrollBy({left:s*l,behavior:'smooth'})};
+ const lado=(e,d)=>encaixa(e)?cartao(e,Math.sign(d)):e.scrollLeft+=d;
+ const visivel=e=>{const r=e.getBoundingClientRect();return r.width>40&&r.height>20&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth};
+ addEventListener('wheel',e=>{if(e.ctrlKey||e.defaultPrevented||!(e.target instanceof Element)||e.target.closest('#m3c,.v3d'))return;const d=(e.deltaY||e.deltaX)*(e.deltaMode===1?32:e.deltaMode===2?innerHeight*.8:1);if(!d)return;
+  const y=sobe(e.target,0);if(y&&!e.shiftKey)return;const x=sobe(e.target,1);if(x){e.preventDefault();return lado(x,d)}
+  if(e.target.closest('#gav,#egav,#habs,#atalhos'))return;if(mapa()){e.preventDefault();const C=MESA.C;C.d2=lim(C.d2*Math.exp(d*.0012),3.2,C.max);return MESA.acorda()}
+  /* mouse fora da lista, mas a tela só tem uma: rola essa */const L=[...document.querySelectorAll('#tela *')].filter(k=>visivel(k)&&(rola(k,0)||rola(k,1)));if(L[0]){e.preventDefault();rola(L[0],0)?L[0].scrollTop+=d:lado(L[0],d)}},{passive:false});
+ let g=null,arrastou=0;addEventListener('pointerdown',e=>{g=null;if(e.pointerType!=='mouse'||e.button||!(e.target instanceof Element)||e.target.closest('#m3c,input,textarea,select,.v3d,#zoom,.palco'))return;const y=sobe(e.target,0),x=sobe(e.target,1);if(y||x)g={y,x,a:e.clientX,b:e.clientY,p:null}},true);
+ addEventListener('pointermove',e=>{if(!g)return;if(!(e.buttons&1)){g=null;return}const dx=e.clientX-g.a,dy=e.clientY-g.b;if(!g.p){if(Math.hypot(dx,dy)<7)return;const l=Math.abs(dx)>Math.abs(dy)&&g.x?'x':g.y?'y':g.x?'x':'';if(!l){g=null;return}g.p=l;g.e=g[l];g.v0=l==='x'?g.e.scrollLeft:g.e.scrollTop;if(l==='x')g.e.style.scrollSnapType='none'}
+  g.p==='x'?g.e.scrollLeft=g.v0-dx:g.e.scrollTop=g.v0-dy;arrastou=performance.now()},true);
+ const solta=()=>{if(g?.p)arrastou=performance.now();if(g?.p==='x'){const e=g.e;e.style.scrollSnapType=''}g=null};addEventListener('pointerup',solta,true);addEventListener('pointercancel',solta,true);
+ addEventListener('click',e=>{if(performance.now()-arrastou<90){e.stopPropagation();e.preventDefault()}},true);addEventListener('dragstart',e=>{if(!e.target.draggable||e.target.tagName==='IMG')e.preventDefault()});
+ return{tem,ajuda}})();
