@@ -1,0 +1,2 @@
+/* Gerado por fonte3d/herois/entrega.py: arquivo de cada corpo em 3D e o tamanho na mesa */
+const HER3={"kauan":["9c7d95fef7",0.9],"rennan":["e48bfb91e0",0.9],"bruno":["ec77d69a48",0.9],"armas":["84af488e94"]};
