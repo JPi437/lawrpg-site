@@ -1,3 +1,4 @@
+1.23.0  20261227195608  Combate sem travadas, músicas e volumes separados, e ajustes na lua e na Ordem
 1.22.0  20261227181937  Luas branca, azul e de sangue, névoa baixa e névoa densa no chão, climas juntos e iluminação nova com raios de luz
 1.21.0  20261227153033  Gráficos altos: opção nova em Perfil, Efeitos, com luz, sombras, reflexos e chuva muito mais bonitos
 1.20.0  20261227143449  Kauan, Rennan e Bruno em 3D com armas e animações, sistema de NPC com ficha completa e a história das origens de Ordem

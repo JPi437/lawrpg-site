@@ -1,0 +1,45 @@
+/* Sons do jogo: gravações reais juntas em som/efeitos.bin (lista em sons.js, feita por fonte-sons/monta.py).
+   som('toque') escolhe sozinho a versão do sistema em uso (toque_jujutsu, toque_ordem, toque_dnd, toque_cthulhu) e varia um pouco cada vez.
+   o: v volume, r velocidade, q espera em segundos */
+/* ---------- volumes: música, som ambiente, efeitos e voz. Valem por aparelho; 0 é desligado ---------- */
+const VOL={n:{mus:['Música','nota'],amb:['Som ambiente','chuva'],efe:['Efeitos','raio'],voz:['Voz','mic']},p:{mus:.5,amb:.8,efe:1,voz:1},v:null,
+ le(){if(this.v)return this.v;let g=null;try{g=JSON.parse(localStorage.getItem('vol')||'null')}catch{}const v={...this.p};if(g)for(const k in v){if(Number.isFinite(g[k]))v[k]=Math.max(0,Math.min(1,g[k]))}else{/* quem já tinha desligado o som continua sem */if(S.perfil.som===false)v.mus=v.amb=v.efe=0;if(S.perfil.amb===false)v.amb=0}return this.v=v},
+ /* o ouvido percebe volume em curva: metade da barra soa como metade */
+ g(k){const x=this.le()[k];return x*x},
+ poe(k,x){this.le()[k]=Math.max(0,Math.min(1,x));try{localStorage.setItem('vol',JSON.stringify(this.v))}catch{}if(k==='efe'&&efG)efG.gain.setTargetAtTime(this.g('efe'),ac.currentTime,.03);if(k==='amb'){if(x>0&&!AMB.k&&AMB.quer)AMB.toca(AMB.quer);AMB.ajusta(.15)}if(k==='mus'){if(x>0&&!MUS.k&&MUS.quer)MUS.toca(MUS.quer);MUS.ajusta(.15)}if(k==='voz')VOZ.vol?.()},
+ painel(){return`<div class="vols">${Object.entries(this.n).map(([k,[n,i]])=>{const x=Math.round(this.le()[k]*100);return`<div class="vl0 ${x?'':'off'}"><button type="button" data-a="volM" data-v="${k}" aria-label="${x?'Desligar':'Ligar'} ${n.toLowerCase()}" aria-pressed="${!!x}">${ic(x?i:'mudoS')}</button><label for="vol-${k}">${n}</label><output>${x?x+'%':'Desligado'}</output><input type="range" id="vol-${k}" data-vol="${k}" min="0" max="100" step="5" value="${x}" style="--v:${x}%"></div>`}).join('')}</div>`},
+ mostra(e,x){const b=e.closest('.vl0');if(!b)return;e.value=x;e.style.setProperty('--v',x+'%');b.classList.toggle('off',!x);b.querySelector('output').textContent=x?x+'%':'Desligado';const q=b.querySelector('button'),k=e.dataset.vol;q.innerHTML=ic(x?this.n[k][1]:'mudoS');q.setAttribute('aria-pressed',!!x)}};
+document.addEventListener('input',e=>{const k=e.target.dataset?.vol;if(!k)return;const x=+e.target.value;VOL.poe(k,x/100);VOL.mostra(e.target,x)});
+document.addEventListener('change',e=>{if(e.target.dataset?.vol==='efe')som('toque')});
+const trocaVol=b=>{const k=b.dataset.v,i=b.parentNode.querySelector('input'),x=+i.value?0:Math.round((VOL.p[k])*100);VOL.poe(k,x/100);VOL.mostra(i,x);if(k==='efe')som('toque')};
+let ac=null,efG=null,somT=0,somG=null,pacote0=null;const SB={},ultV={};
+const audio=()=>{ac=ac||new(window.AudioContext||webkitAudioContext)();if(!somG){somG=ac.createDynamicsCompressor();somG.threshold.value=-14;somG.ratio.value=4;somG.attack.value=.002;somG.release.value=.16;efG=ac.createGain();efG.gain.value=VOL.g('efe');somG.connect(efG);efG.connect(ac.destination)}if(ac.state!=='running')ac.resume().catch(()=>{});return ac};
+const pegaPac=()=>pacote0||(pacote0=fetch('som/efeitos.bin').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).catch(()=>{pacote0=null}));
+const nomeSom=n=>{const k=n+'_'+(cenaDe||sis());return SONS[k]?k:SONS[n]?n:''};
+const buf=(k,i)=>{const c=k+i;return SB[c]||(SB[c]=pegaPac().then(p=>{if(!p)throw 0;const[a,b]=SONS[k][i];return audio().decodeAudioData(p.slice(a,a+b))}).then(b=>SB[c]=b,()=>{delete SB[c]}))};
+const som=(n,o={})=>{if(!VOL.le().efe)return;if(!o.q&&!o.fundo)somT=performance.now();const k=nomeSom(n);if(!k)return;try{const c=audio(),L=SONS[k],pede=c.currentTime,t0=performance.now();let i=L.length>1?Math.floor(Math.random()*L.length):0;if(i===ultV[k]&&L.length>1)i=(i+1)%L.length;ultV[k]=i;
+ const vai=b=>{if(!b||performance.now()-t0>900+(o.q||0)*1000)return;const s=c.createBufferSource(),g=c.createGain();s.buffer=b;s.playbackRate.value=(o.r||1)*(1+(Math.random()-.5)*(o.fixo?0:.07));g.gain.value=(o.v??1)*(.9+Math.random()*.2);if(o.ab>0){const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=2400*(1-o.ab)+260;g.gain.value*=1-.3*o.ab;s.connect(f).connect(g).connect(somG)}else s.connect(g).connect(somG);s.start(Math.max(c.currentTime,pede+(o.q||0)))};const b=buf(k,i);b.then?b.then(vai):vai(b)}catch{}};
+/* deixa prontos os sons mais usados, para saírem na hora */
+const preparaSom=()=>{if(!VOL.le().efe)return;const s=cenaDe||sis();for(const n of['toque_'+s,'abre_'+s,'fecha_'+s,'tela_'+s,'quica','sacode','fim_'+s,'nega','ok'])if(SONS[n])SONS[n].forEach((_,i)=>buf(n,i))};
+addEventListener('pointerdown',()=>{const v=VOL.le();if(v.efe||v.mus||v.amb){audio();preparaSom()}},{once:true,capture:true});
+const batida=f=>som('quica',{v:Math.min(1,.35+f*.75),r:1.08-f*.12});
+const somFim=(s,q)=>{som('fim_'+s,{v:q?.6:1,fixo:1});if(q>0)som('critico',{q:.06});if(q<0)som('falha',{q:.05})};
+/* ---------- som ambiente: chuva, vento, noite, dia, lareira ---------- */
+const AMB={k:'',g:null,s:null,f:null,ab:0,B:{},nome:{chuva:.8,tempestade:1,noite:.55,dia:.6,vento:.75,fogo:.7},
+ vol(){return document.hidden?0:VOL.g('amb')*1.5*(this.nome[this.k]||0)*(VOZ.V.dentro?.4:1)*(1-.5*this.ab)},
+ /* debaixo de telhado o que vem de fora perde o agudo e o volume. 0 ao ar livre, 1 dentro de casa */
+ corte(){return 20000*Math.pow(.021,this.ab)},abafa(v){this.ab=v;if(this.f){const p=this.f.frequency,n=ac.currentTime;p.cancelScheduledValues(n);p.setTargetAtTime(this.corte(),n,.16)}this.ajusta(.5)},
+ async toca(k){this.quer=k;k=VOL.le().amb&&this.nome[k]?k:'';if(k===this.k)return this.ajusta();this.para();this.k=k;if(!k)return;try{const c=audio(),b=this.B[k]||(this.B[k]=await fetch('som/'+k+'.ogg').then(r=>r.arrayBuffer()).then(x=>c.decodeAudioData(x)));if(this.k!==k||this.s)return;this.g=c.createGain();this.g.gain.value=0;this.s=c.createBufferSource();this.s.buffer=b;this.s.loop=true;this.f=c.createBiquadFilter();this.f.type='lowpass';this.f.Q.value=.4;this.f.frequency.value=this.corte();this.s.connect(this.f).connect(this.g).connect(c.destination);this.s.start();this.ajusta(2.2)}catch{this.k=''}},
+ ajusta(t=.6){if(this.g){const p=this.g.gain,n=ac.currentTime;p.cancelScheduledValues(n);p.setTargetAtTime(this.vol(),n,t/3)}},
+ para(){const g=this.g,s=this.s;this.k='';this.g=this.s=this.f=null;if(s){try{g.gain.setTargetAtTime(0,ac.currentTime,.25);s.stop(ac.currentTime+1.3)}catch{}}const m=Object.keys(this.B);if(m.length>2)delete this.B[m[0]]}};
+/* o que se ouve num mapa: o clima vale mais que a hora */
+const somLugar=(D,hora)=>{if(!D)return'';const c=(D.clima||'').split('+');for(const k of['tempestade','chuva'])if(c.includes(k))return k;if(c.includes('neve')||c.includes('areia'))return'vento';if(D.amb)return D.amb;return hora==='noite'?'noite':'dia'};
+/* ---------- música: uma trilha de cada sistema para explorar e outra para o combate, com passagem suave ---------- */
+const MUS={k:'',quer:'',B:{},g:null,s:null,
+ vol(){return document.hidden?0:VOL.g('mus')*(VOZ.V.dentro?.5:1)},
+ async toca(k){this.quer=k;if(!VOL.le().mus)k='';if(k===this.k)return;this.para(k?1.4:.8);this.k=k;if(!k)return;try{const c=audio(),b=this.B[k]||(this.B[k]=await fetch('som/m_'+k+'.ogg').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(x=>c.decodeAudioData(x)));if(this.k!==k||this.s)return;
+   /* guarda só as duas do sistema em uso, para não encher a memória */const base=k.replace('_luta','');for(const q in this.B)if(q.replace('_luta','')!==base)delete this.B[q];
+   const g=this.g=c.createGain(),s=this.s=c.createBufferSource();g.gain.value=0;s.buffer=b;s.loop=true;s.connect(g).connect(c.destination);s.start(0,k.endsWith('_luta')?0:Math.random()<.5?0:b.duration/2);this.ajusta(k.endsWith('_luta')?1:3)}catch{if(this.k===k)this.k=''}},
+ ajusta(t=.6){if(this.g){const p=this.g.gain,n=ac.currentTime;p.cancelScheduledValues(n);p.setTargetAtTime(this.vol(),n,t/3)}},
+ para(t=1){const g=this.g,s=this.s;this.k='';this.g=this.s=null;if(s)try{const n=ac.currentTime;g.gain.cancelScheduledValues(n);g.gain.setTargetAtTime(0,n,t/4);s.stop(n+t*1.6)}catch{}}};
+document.addEventListener('visibilitychange',()=>{AMB.ajusta(.3);MUS.ajusta(.3)});
