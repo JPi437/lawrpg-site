@@ -1,3 +1,4 @@
+1.19.0  20261227003541  O Diabo e o Deus da Morte novos, e todos os efeitos de Ordem refeitos: sangue, fogo, rituais, armas e os golpes de cada criatura
 1.18.0  20261226200700  Nove criaturas novas de Ordem em 3D: Ciborgue, Infecticídio, Perturbado de Energia, Sukkalgir, Telopsia, Tempestuoso, Viajante, Anfitrião com cinco facetas e Degolificada com quatro transformações. Corrige golpes de Sanidade que tiravam vida.
 1.17.0  20261226131436  15 criaturas novas de Ordem (Conhecimento completo e as primeiras de Energia), brilho de verdade, golpes proprios para cada ataque e passo mais lento
 1.16.0  20261226053321  25 criaturas de Ordem em 3D: Sangue refeito, Morte completa e o Anjo; Enigma de Medo
