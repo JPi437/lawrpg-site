@@ -1,0 +1,38 @@
+/* Luas: a cor da lua muda a luz, as sombras, a névoa e o céu do mapa à noite.
+   No céu a lua aparece de verdade, com crateras, clarão, estrelas e nuvens. Quando o mestre troca a lua, a câmera olha para ela por um instante. */
+const LUAR=(()=>{
+ const LUA={comum:{nome:'Comum',m:'#dfe6ff',g:'#7f95e6'},
+  branca:{nome:'Branca',av:'Lua branca',m:'#fbfcff',g:'#cdd8f2',sol:'#f1f4ff',is:2.35,ceu:'#1a2233',nev:'#2c364a',ceuL:'#a3afc6',chaoL:'#403d4a',ih:1.35,tok:.80,tom:[.98,1,1.06],nv:[.030,.032,.040]},
+  azul:{nome:'Azul',av:'Lua azul',m:'#9cc4ff',g:'#2f6bff',sol:'#4d8dff',is:2.7,ceu:'#050f38',nev:'#0d2670',ceuL:'#2f5fe6',chaoL:'#17205a',ih:1.30,tok:.74,tom:[.62,.86,1.42],nv:[.010,.020,.055]},
+  sangue:{nome:'De sangue',av:'Lua de sangue',m:'#ff5a3c',g:'#ff1c10',sol:'#ff3d28',is:2.7,ceu:'#210408',nev:'#470a0c',ceuL:'#b02a2c',chaoL:'#40100f',ih:1.20,tok:.74,tom:[1.42,.66,.60],nv:[.040,.012,.014]}};
+ const val=k=>LUA[k]?k:'comum',tinge=(o,k)=>{const l=LUA[k],e=o.es?.70:1;return!l||k==='comum'?o:{...o,ceu:l.ceu,nev:l.nev,sol:l.sol,ceuL:l.ceuL,chaoL:l.chaoL,is:l.is*(o.es?.85:1),ih:l.ih*e*.85,tok:l.tok*(o.es?.82:1),lua:k}};
+ /* face da lua: mares escuros, crateras com borda clara e raios */
+ let tx=null;const face=T=>{if(tx)return tx;const N=512,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d');let sd=77;const r=(a,b)=>{sd=(sd*16807)%2147483647;return a+(b-a)*sd/2147483647};x.fillStyle='#d8d8d8';x.fillRect(0,0,N,N);
+  const bola=(X,Y,R,a,b)=>{const g=x.createRadialGradient(X,Y,0,X,Y,R);g.addColorStop(0,a);g.addColorStop(1,b);x.fillStyle=g;x.fillRect(X-R,Y-R,R*2,R*2)};
+  for(const[X,Y,R]of[[180,150,70],[255,135,55],[320,165,60],[352,225,45],[150,235,80],[205,300,60],[120,300,50],[385,180,34]])for(let i=0;i<16;i++)bola(X+r(-R,R)*.7,Y+r(-R,R)*.6,R*r(.35,.85),'rgba(92,94,102,.30)','rgba(92,94,102,0)');
+  for(let i=0;i<260;i++)bola(r(0,N),r(0,N),r(6,34),`rgba(${i%2?'255,255,255':'120,120,126'},.10)`,'rgba(128,128,128,0)');
+  for(const[X,Y,R]of[[235,415,15],[165,205,10],[110,175,8],[300,395,9]]){for(let i=0;i<26;i++){const a=r(0,6.283),l=R*r(3,9);x.strokeStyle='rgba(255,255,255,.13)';x.lineWidth=r(1,4);x.beginPath();x.moveTo(X,Y);x.lineTo(X+Math.cos(a)*l,Y+Math.sin(a)*l);x.stroke()}bola(X,Y,R*2.2,'rgba(255,255,255,.55)','rgba(255,255,255,0)')}
+  for(let i=0;i<150;i++){const X=r(20,N-20),Y=r(20,N-20),R=Math.pow(r(0,1),3)*17+2.5;x.fillStyle='rgba(70,70,78,.30)';x.beginPath();x.arc(X,Y,R,0,7);x.fill();x.strokeStyle='rgba(255,255,255,.42)';x.lineWidth=Math.max(1,R*.22);x.beginPath();x.arc(X,Y,R,2.2,5.4);x.stroke();x.strokeStyle='rgba(50,50,56,.35)';x.beginPath();x.arc(X,Y,R,5.6,8.2);x.stroke()}
+  tx=new T.CanvasTexture(c);return tx};
+ /* onde a lua fica no céu: do lado de onde vem a luz, mais baixa para caber na vista */
+ const onde=(o,T)=>{const l=Math.hypot(o.dir[0],o.dir[2]),e=.40;return new T.Vector3(o.dir[0]/l*Math.cos(e),Math.sin(e),o.dir[2]/l*Math.cos(e))};
+ const cria=(T,o,k,CL)=>{const li=h=>new T.Color(h).convertSRGBToLinear(),L=LUA[k],nu=Math.max(0,Math.min(1,(CL.cz||0)*1.05+(CL.fxs?.some(f=>f==='chuva'||f==='neve')?.15:0)));
+  const M=new T.ShaderMaterial({transparent:true,depthWrite:false,fog:false,uniforms:{ru:{value:NEVOA.ruido(T)},fc:{value:face(T)},d:{value:onde(o,T)},ce:{value:li(o.ceu)},cm:{value:li(L.m)},cg:{value:li(L.g)},nu:{value:nu},t:{value:0}},
+   vertexShader:'varying vec3 v;void main(){vec4 q=vec4(position.xy*2.,.99999,1.);gl_Position=q;v=vec3((q.x+projectionMatrix[2][0])/projectionMatrix[0][0],(q.y+projectionMatrix[2][1])/projectionMatrix[1][1],-1.)*mat3(viewMatrix);}',
+   fragmentShader:`uniform sampler2D ru,fc;uniform vec3 d,ce,cm,cg;uniform float nu,t;varying vec3 v;
+float hs(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+void main(){vec3 n=normalize(v);if(n.y<-.01)discard;float e=max(0.,dot(n,d)),bx=smoothstep(.0,.14,n.y);vec3 k=mix(ce,ce*.45,smoothstep(.02,.7,n.y));
+vec2 g=vec2(atan(n.x,n.z)*26.,n.y*30.),q=floor(g);float a=hs(q);vec2 f=fract(g)-.5-(vec2(hs(q+7.1),hs(q+3.7))-.5)*.7;float st=smoothstep(.09,.0,length(f))*step(.72,a)*(.35+.9*fract(a*91.))*(.7+.3*sin(t*(1.+a*3.)+a*60.));
+vec3 r=normalize(vec3(d.z,0.,-d.x)),u=cross(d,r);vec2 p=vec2(dot(n,r),dot(n,u))/.105;float l=length(p),di=dot(n,d)>0.?1.-smoothstep(.975,1.,l):0.;
+k+=mix(vec3(.75,.82,1.),cm,.35)*st*(1.-di)*bx*(1.-nu)*.8;
+k+=cg*(pow(e,6.)*.05+pow(e,40.)*.10+pow(e,260.)*.34)*(1.-.45*nu);
+float z=sqrt(max(0.,1.-min(1.,l*l)));vec3 F=texture2D(fc,p*.5*(1.+.10*(1.-z))+.5).rgb;k=mix(k,cm*F*F*(.42+.78*z)*1.7,di*(1.-.72*nu));
+vec2 c=n.xz/(n.y+.22);float w=texture2D(ru,c*.085+t*.0011).r*.62+texture2D(ru,c*.23-t*.0016).g*.38,m=smoothstep(.50-.34*nu,.80-.22*nu,w)*smoothstep(.015,.16,n.y);
+vec3 nc=mix(ce*1.25,cg*.42+ce,pow(e,10.))+cm*pow(e,120.)*.22;k=mix(k,nc*(.55+.75*(1.-w)),m*(.72+.2*nu));
+gl_FragColor=vec4(k,smoothstep(-.01,.05,n.y));
+#include <encodings_fragment>
+}`});
+  const O=new T.Mesh(new T.PlaneGeometry(1,1),M);O.frustumCulled=false;O.renderOrder=-5;O.matrixAutoUpdate=false;return O};
+ /* botões do painel: escolher uma lua já deixa o mapa de noite */
+ const painel=(at,h,p)=>`<h3 class="h">Lua</h3><div class="op luas">${Object.entries(LUA).map(([k,l])=>`<button type="button" data-${p}="lua" data-v="${k}" aria-pressed="${h==='noite'&&k===val(at)}"><i style="--l:${l.m};--b:${l.g}"></i>${l.nome}</button>`).join('')}</div>${h==='noite'?'':'<p class="av">Ao escolher uma lua, o mapa fica de noite.</p>'}`;
+ return{LUA,val,tinge,cria,onde,painel}})();

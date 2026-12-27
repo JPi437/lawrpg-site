@@ -48,7 +48,11 @@
 <script src="js/voz.js"></script>
 <script src="js/palco.js"></script>
 <script src="js/conta.js"></script>
+<script src="js/luxo.js"></script>
 <script src="js/mapas.js"></script>
+<script src="js/nevoa.js"></script>
+<script src="js/lua.js"></script>
+<script src="js/luz.js"></script>
 <script src="js/pecas.js"></script>
 <script src="js/planta.js"></script>
 <script src="js/efeitos.js"></script>

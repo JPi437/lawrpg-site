@@ -1,0 +1,30 @@
+/* Névoa rente ao chão, em dois tipos: 'baixa' (véus finos que passam) e 'densa' (cobre os pés, abaixo do joelho).
+   São fatias finas empilhadas de baixo para cima. Cada fatia respeita o que está na frente, então as pernas afundam nela aos poucos.
+   A névoa recebe a cor das lâmpadas do mapa, não entra nas casas, some no que ainda está escuro e se abre em volta de quem anda. */
+const NEVOA=(()=>{
+ const TIPO={baixa:{H:.92,n:[5,9,14],tot:1.05},densa:{H:.50,n:[7,12,18],tot:3.1}};let T,ru=null;
+ /* ruído contínuo que emenda nas bordas: duas nuvens diferentes, uma em cada canal */
+ const ruido=()=>{if(ru)return ru;const N=256,o=new Uint8Array(N*N*4);let sd=4321;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;for(let c=0;c<2;c++){const v=new Float32Array(N*N);let am=1,so=0;for(let p=4;p<=64;p*=2){const g=Array.from({length:p*p},r);for(let y=0;y<N;y++)for(let x=0;x<N;x++){const a=x/N*p,b=y/N*p,i=a|0,j=b|0;let u=a-i,w=b-j;u=u*u*(3-2*u);w=w*w*(3-2*w);const q=(i,j)=>g[(j%p)*p+i%p];v[y*N+x]+=am*((q(i,j)*(1-u)+q(i+1,j)*u)*(1-w)+(q(i,j+1)*(1-u)+q(i+1,j+1)*u)*w)}so+=am;am*=.55}let a=9,b=-9;for(const x of v){if(x<a)a=x;if(x>b)b=x}for(let i=0;i<N*N;i++)o[i*4+c]=(v[i]-a)/(b-a)*255}
+  for(let i=0;i<N*N;i++)o[i*4+3]=255;ru=new T.DataTexture(o,N,N,T.RGBAFormat);ru.wrapS=ru.wrapT=T.RepeatWrapping;ru.magFilter=T.LinearFilter;ru.minFilter=T.LinearMipmapLinearFilter;ru.generateMipmaps=true;ru.needsUpdate=true;return ru};
+ /* luz das lâmpadas em cada ponto do chão (rgb) e onde é dentro de casa (a = 0) */
+ const luzT=m=>{if(m.nevT)return m.nevT;const K=4,w=m.W*K,h=m.H*K,D=new Uint8Array(w*h*4),A=m.chaoM.geometry.attributes.luz,C=m.casas.filter(k=>!k.so);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const x=(i+.5)/K,z=(j+.5)/K,q=(j*w+i)*4;if(A){const a=Math.min(A.count-1,Math.round(z*2)*(m.W*2+1)+Math.round(x*2));for(let k=0;k<3;k++)D[q+k]=Math.min(255,Math.max(0,(k?A.array[a*3+k]:A.array[a*3]%8)*64))}D[q+3]=C.some(k=>x>k.x0-.05&&x<k.x1+.05&&z>k.z0-.05&&z<k.z1+.05)?0:255}
+  const t=new T.DataTexture(D,w,h,T.RGBAFormat);t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;return m.nevT=t};
+ const cria=(t,tipo,{m,o,hora,nev})=>{T=t;const c=TIPO[tipo],lx=LUXO.on,som=lx&&!LUXO.cel,n=c.n[lx?LUXO.cel?1:2:S.perfil.fx==='leve'?0:1],B=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),G=new T.InstancedBufferGeometry();G.index=B.index;G.setAttribute('position',B.attributes.position);G.setAttribute('k',new T.InstancedBufferAttribute(new Float32Array(Array.from({length:n},(_,i)=>(i+.5)/n)),1));G.instanceCount=n;
+  const li=h=>new T.Color(h).convertSRGBToLinear(),cor=li(o.nev).lerp(li(o.ceuL),.62).lerp(li(o.sol),.12).multiplyScalar({noite:.62,tarde:.84,dia:.92}[hora]||.7),N=MAPA.NV,L=LUXO.U;
+  const M=new T.ShaderMaterial({transparent:true,depthWrite:false,side:2,uniforms:{ru:{value:ruido()},lz:{value:luzT(m)},mt:{value:new T.Vector2(m.W,m.H)},sd:{value:new T.Vector2(o.dir[0],o.dir[2]).normalize()},t:{value:0},ce:{value:new T.Vector2()},H:{value:c.H},q:{value:c.tot/n},c:{value:cor},cf:{value:nev.color},df:{value:nev.density},uL:{value:o.luz*(hora==='dia'?.15:.75)},pe:{value:Array.from({length:8},()=>new T.Vector4(0,0,1,0))},uNA:N.A,uNB:N.B,uNt:N.t,uNo:N.o,...(som?{lxSm:L.Sm,lxSM:L.SM,lxSo:L.So}:{})},
+   vertexShader:'attribute float k;uniform vec2 ce;uniform float H;varying vec3 w;varying float h;varying float d;void main(){h=k;w=vec3(position.x*130.+ce.x,.02+k*H,position.z*130.+ce.y);vec4 p=viewMatrix*vec4(w,1.);d=-p.z;gl_Position=projectionMatrix*p;}',
+   fragmentShader:`uniform sampler2D ru,lz,uNA,uNB;uniform vec2 mt;uniform float t,q,df,uL,uNt,uNo;uniform vec2 sd;uniform vec3 c,cf;uniform vec4 pe[8];varying vec3 w;varying float h;varying float d;
+${som?LUXO.GS:''}void main(){vec2 u=w.xz/mt;vec4 l=texture2D(lz,u);bool dn=u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.;if(!dn)l=vec4(l.rgb*0.,1.);if(l.a<.03||d>64.)discard;
+vec2 ma=w.xz*.052+vec2(t*.0060,t*.0035)+h*.030,a=texture2D(ru,ma).rg,b=texture2D(ru,w.xz*.105+a*.16+vec2(-t*.0100,t*.0075)-h*.045).rg;
+${tipo==='densa'?'float n=a.r*.6+b.g*.4,tp=mix(.58,1.20,smoothstep(.26,.74,n)),s=smoothstep(tp,tp-.38,h)*(.62+.95*b.r*b.r+.35*a.g);':'float n=a.r*.55+b.g*.45,s=smoothstep(.40+h*.16,.66+h*.16,n)*pow(1.-h,1.2)*(.5+1.1*b.r);'}
+for(int i=0;i<8;i++){float r=length(w.xz-pe[i].xy)/pe[i].z;s*=1.-pe[i].w*(1.-smoothstep(.35,1.,r+(b.r-.5)*.5));}
+s*=smoothstep(.1,.95,l.a);vec3 V=normalize(cameraPosition-w);float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),al=1.-exp(-s*q*(.8+.4*j)/max(.30,abs(V.y)));
+if(!dn){vec2 fo=max(abs(w.xz-mt*.5)-mt*.5,0.);al*=1.-smoothstep(3.,15.,length(fo));}al*=smoothstep(.4,1.8,d)*(1.-smoothstep(38.,64.,d));float n2=texture2D(ru,ma+sd*.030).r*.6+texture2D(ru,w.xz*.105+a*.16+vec2(-t*.0100,t*.0075)-h*.045+sd*.045).g*.4,rel=clamp(.5+(n-n2)*2.6,0.,1.);vec3 k=c*(.42+.30*h+.62*rel);${som?'if(lxSo>.5){vec3 z=(lxSM*vec4(w,1.)).xyz;if(z.x>0.&&z.y>0.&&z.x<1.&&z.y<1.)k*=mix(.52,1.12,step(z.z-.002,lxD(z.xy)));}':''}k+=l.rgb*4.*uL*(.35+.35*h)*mix(vec3(1.),c/max(.001,max(c.r,max(c.g,c.b))),.35)*.55;
+k=mix(k,cf,1.-exp(-d*d*df*df));if(uNo>.5){vec2 e=mix(texture2D(uNA,u),texture2D(uNB,u),uNt).rg;if(uNo<1.5){al*=smoothstep(.2,.85,e.x);k*=mix(vec3(.36,.38,.47),vec3(1.),smoothstep(.1,.9,e.y));}else k*=mix(.55,1.,e.x);}
+gl_FragColor=vec4(k,al);
+#include <encodings_fragment>
+}`});
+  const O=new T.Mesh(G,M);O.frustumCulled=false;O.renderOrder=.5;O.matrixAutoUpdate=false;O.userData.nevoa=tipo;return O};
+ /* a cada quadro: o relógio e quem está abrindo caminho */
+ const gira=(O,t,f,P)=>{const u=O.material.uniforms;u.t.value=t;u.ce.value.set(f.x,f.z);const l=[...P.values()].filter(p=>p.g.visible).map(p=>({p,k:Math.hypot(p.px-f.x,p.pz-f.z)})).sort((a,b)=>a.k-b.k);for(let i=0;i<8;i++){const p=l[i]?.p,v=u.pe.value[i];if(!p){v.w=0;continue}const an=p.fila?.length?1:0;p.nvF=(p.nvF||0)+(an-(p.nvF||0))*.08;v.set(p.px,p.pz,.62+.30*p.nvF,.30+.42*p.nvF)}};
+ return{cria,gira,ruido:t=>{T=t;return ruido()}}})();
