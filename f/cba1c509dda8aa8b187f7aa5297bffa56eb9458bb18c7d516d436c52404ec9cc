@@ -1,0 +1,45 @@
+/* Origens de Ordem que agem na hora do teste: gastar PE por +5, trocar a perícia, ajudar melhor, ser reconhecido, lembrar do passado.
+   O jogador liga antes de rolar, em Perícias, na cena ou no descanso, e o PE só sai quando o teste usa mesmo o poder.
+   at.oriU = {c: cena em que já usou, s: sessão, m: missão, mg: cena em que alguém o reconheceu} */
+const ORI=(()=>{
+ const FIS=/^(Força|Agilidade)$/;/* c custo, b bônus, tr perícia no lugar, um: uma vez por cena, q quando vale, on onde aparece */
+ const P={'Acadêmico':{n:'Saber é Poder',c:2,b:5,q:a=>a==='Intelecto',e:'Só vale em teste de Intelecto.'},
+  'Atleta':{n:'110%',c:2,b:5,q:(a,p)=>!!p&&FIS.test(a)&&!/^(Luta|Pontaria)$/.test(p),e:'Só vale em perícia de Força ou Agilidade, menos Luta e Pontaria.'},
+  'Executivo':{n:'Processo Otimizado',c:2,b:5,q:(a,p,k)=>!!p&&['est','doc','ficha'].includes(k),on:['est','doc','ficha'],d:'ao revisar documentos'},
+  'Investigador':{n:'Faro para Pistas',c:1,b:5,um:1,q:(a,p,k)=>['inv','ficha'].includes(k),on:['inv','ficha'],d:'ao procurar pistas'},
+  'Trabalhador Rural':{n:'Desbravador',c:2,b:5,q:(a,p)=>/^(Adestramento|Sobrevivência)$/.test(p||''),e:'Só vale em Adestramento ou Sobrevivência.'},
+  'T.I.':{n:'Motor de Busca',c:2,tr:'Tecnologia',q:(a,p)=>!!p,d:'com internet, se o mestre deixar'},
+  'Trambiqueiro':{n:'Impostor',c:2,tr:'Enganação',um:1,q:(a,p)=>!!p},
+  'Servidor Público':{n:'Espírito Cívico',c:1,aj:1,q:(a,p,k)=>k==='aju',on:['aju']}};
+ let on=0;const NADA=(a,p)=>({a,p,b:0});
+ const cena=()=>[mesa.cena?.t||'',mesa.regra?.t||0,mesa.inter?.t||0,mapaS().m,mesa.combate?.on?'luta':''].join('|'),sessao=()=>'s'+campS().n,missao=()=>'m'+(eu0()?.ppM?.i||0),U=()=>eu0()?.at?.oriU||{};
+ const eu1=()=>view==='sala'&&!souMestre()&&sala?.sis==='ordem'&&eu0()?pj(eu0()):null,pe=()=>quem(eu)?.en?.v||0,poeU=x=>poeAt(eu,'oriU',{...U(),...x});
+ const gastou=x=>x.um&&U().c===cena();
+ /* antes do teste: o que muda. O PE sai em conta(), depois do dado */
+ const usa=(o,a,p,k)=>{const e=eu1(),x=e&&P[e.ori];if(!e||!on||o?.sis!=='ordem'||o.npc||o.cid&&o.cid!==eu0().cid||o.nome!==e.nome)return NADA(a,p);
+  if(e.ori==='Artista'){if(a!=='Presença'||U().mg!==cena())return NADA(a,p);on=0;return{a,p,b:5,tx:'Magnum Opus'}}
+  if(!x||!x.q(a,p,k)||gastou(x)||pe()<x.c)return NADA(a,p);on=0;return{a:x.tr?attPer('ordem',x.tr):a,p:x.tr||p,b:x.b||0,aj:x.aj,tx:x.n,c:x.c,um:x.um}};
+ const conta=(z,r)=>{if(!z.tx)return r;r.det+=`, ${z.tx}${z.b?' +'+z.b:''}`;if(z.c)mudaRec(eu,'pe',-z.c);if(z.um)poeU({c:cena()});return r};
+ /* botões de ligar */
+ const bt=(t,s,lig,a='orOn',off=false)=>`<button type="button" class="orb" data-a="${a}" ${a==='orOn'?`aria-pressed="${!!lig}"`:''} ${off?'disabled':''}>${ic('estrela')}<span><b>${t}</b><small>${s}</small></span></button>`;
+ const chips=k=>{const o=eu1();if(!o)return'';const x=P[o.ori];
+  if(x){if(k==='aju'?!x.aj&&x.on:x.on&&!x.on.includes(k))return'';if(x.aj&&k!=='aju')return'';const g=gastou(x),f=pe()<x.c;return bt(x.n,g?'Já usou nesta cena':f?`Faltam PE: precisa de ${x.c}`:`${x.c} PE: ${x.tr?`rola ${x.tr} no lugar da perícia`:x.aj?'+2 no bônus da ajuda':`+${x.b} no próximo teste`}${x.d?', '+x.d:''}`,on&&!g,'orOn',g||f)}
+  if(o.ori==='Artista'){if(U().mg===cena())return bt('Magnum Opus','+5 em Presença com quem reconheceu você',on);return k!=='ficha'&&k!=='inv'?'':bt('Alguém me reconhece',U().m===missao()?'Já usou nesta missão':'Uma vez por missão: vale por esta cena',0,'orMg',U().m===missao())}
+  if(o.ori==='Amnésico'&&k==='ficha')return bt('Vislumbres do Passado',U().s===sessao()?'Já usou nesta sessão':'Teste de Intelecto, DT 10. Uma vez por sessão',0,'orVi',U().s===sessao());return''};
+ /* PE temporário: some primeiro */
+ const peT=(g,b)=>{const t=g?.at?.ef?.petp?.v;return b&&t>0?{...b,v:b.v+t}:b},efT=v=>({petp:{n:`${v} PE temporário${v>1?'s':''}`,t:99,v,m:{}}});
+ const gastaPE=(g,v)=>{const t=g.at?.ef?.petp?.v|0;if(!(t>0))return v;const u=Math.min(t,-v),r=t-u;mudaEf(g.id,r?efT(r):null,r?null:['petp']);return v+u};
+ /* dano mental: Eu Já Sabia tira o Intelecto */
+ const mental=(id,n)=>{const q=n>0&&quem(id);return q?.j&&soma(q.o).jasabia?Math.max(0,n-Math.max(0,valor(q.o,'Intelecto'))):n};
+ /* acalmar quem está enlouquecendo: Diplomacia ou Religião, DT 20 e mais 5 a cada vez na mesma pessoa */
+ const acalma=({q,o,de,base,vai,fim0})=>{const c=q.o,rel=c.ori==='Religioso',A=quem(o.id),ja=efeitosDe(A).acalmado?.v|0,dt=20+5*ja,m=M(q),f=p=>valor(c,attPer('ordem',p))*3.2+bonPer(c,p)+(rel&&p==='Religião'?5:0),L=['Diplomacia','Religião'].filter(p=>treina(c,p)),p=(L.length?L:['Religião']).sort((a,b)=>f(b)-f(a))[0],b=rel&&p==='Religião'?5:0,r=testa(c,attPer('ordem',p),m.dado||0,bonPer(c,p)+b),ok=r.tot>=dt;if(b)r.det+=', Acalentar já soma +5';contaRol(r.n);const v=!ok?0:rel?Math.max(1,rolaEx(`1d6+${Math.max(0,valor(c,'Presença'))}`).tot):1;
+  vai({tit:`Acalmar ${A.nome}`,l:r.l,n:r.n,tot:r.tot,det:`${p}: ${r.det}, precisa de ${dt}`,ver:ok?`Voltou a si, +${v} de Sanidade`:'Não adiantou',bom:ok,fim:()=>{publica({a:ok?`acalmou ${A.nome}: +${v} de Sanidade`:`tentou acalmar ${A.nome}`,tot:r.tot,l:r.l,det:r.det});aplica({...base,fx:'cura',al:[{i:o.id,d:v,k:'san',...(ok?{ef:{acalmado:{n:`Acalmado ${ja+1} vez${ja?'es':''}`,t:99,v:ja+1,m:{}}}}:{})}]});fim0()}})};
+ /* escolhas que a origem pede na ficha */
+ const cat=n=>{const A=ARSENAL,k=INV.arma(n),p=A.prot(n),e=A.eqp(n);return k?ARMO[k][3]:p?PROTO[p][2]:e?EQPO[e][0]:0};
+ const escolhas=(o,s)=>{if(o.ori==='Operário')s.push({k:'orW',n:'Ferramenta de Trabalho',t:'A arma que serviria no seu trabalho. O mestre dá a palavra final.',um:1,max:1,vazio:1,ops:Object.entries(ARMO).filter(([,a])=>a[1]==='s'||a[1]==='t').map(([v,a])=>({v,n:a[0],t:`${a[1]==='s'?'Simples':'Tática'}, dano ${a[4]}`}))});
+  if(o.ori==='Engenheiro')s.push({k:'orI',n:'Ferramentas Favoritas',t:'O item que conta como uma categoria abaixo.',um:1,max:1,vazio:1,ops:[...Object.entries(EQPO).filter(([,x])=>x[0]>0).map(([n,x])=>[n,x[0]]),...Object.values(PROTO).filter(x=>x[2]>0).map(x=>[x[0],x[2]])].map(([n,c])=>({v:n,n,t:`Categoria ${ROMO[c]}, vira ${ROMO[c-1]}`}))});
+  if(o.ori==='Criminoso'){const l=[...new Set(o.itens||[])].filter(n=>cat(n)>0);if(l.length)s.push({k:'orI',n:'O Crime Compensa',t:'O item que você guardou da última missão. Não conta no limite da patente.',um:1,max:1,livre:1,vazio:1,ops:l.map(n=>({v:n,n,t:`Categoria ${ROMO[cat(n)]}`}))})}};
+ const arma=o=>o?.ori==='Operário'&&ARMO[o.orW]?o.orW:'',poeW=(o,L)=>{const k=arma(o);return k?L.map(h=>h.arma===k?{...h,atb:(h.atb||0)+1,dnb:(h.dnb||0)+1,...(h.cri?{cri:h.cri-1}:{})}:h):L};
+ return{usa,conta,chips,peT,gastaPE,mental,acalma,escolhas,arma,poeW,P,
+  A:{orOn(){on=on?0:1;som('toque');redesenha();atualiza()},orMg(){if(U().m===missao())return;poeU({m:missao(),mg:cena()});on=1;publica({a:'foi reconhecido pela sua obra',tot:'•'});som('feito');redesenha();atualiza()},
+   orVi(){const o=eu1();if(!o||U().s===sessao())return;poeU({s:sessao()});const r=testa(o,'Intelecto',M(eu).dado||0,0),ok=r.tot>=10,v=ok?d(4)[0]:0;contaRol(r.n);mostraDado({sis:'ordem',tit:'Vislumbres do Passado',l:r.l,n:r.n,tot:r.tot,det:`${r.det}, precisa de 10`,ver:ok?`Você já viu isso: +${v} PE temporário${v>1?'s':''}`:'Só um vazio',bom:ok,fim:()=>{publica({a:`teve um vislumbre do passado${ok?`: +${v} PE temporário${v>1?'s':''}`:', mas ele sumiu'}`,tot:r.tot,l:r.l,det:r.det});if(ok)mudaEf(eu,efT((eu0()?.at?.ef?.petp?.v|0)+v));atualiza()}})}}}})();
