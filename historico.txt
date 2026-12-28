@@ -1,3 +1,4 @@
+1.24.1  20261228184942  Gráfico alto: sem faixas de sombra no chão no celular
 1.24.0  20261228182322  Veículos, trem e avião, armas de Ordem em 3D, inventário, campanha, terror, espectador e versão para navegador
 1.23.0  20261227195608  Combate sem travadas, músicas e volumes separados, e ajustes na lua e na Ordem
 1.22.0  20261227181937  Luas branca, azul e de sangue, névoa baixa e névoa densa no chão, climas juntos e iluminação nova com raios de luz
