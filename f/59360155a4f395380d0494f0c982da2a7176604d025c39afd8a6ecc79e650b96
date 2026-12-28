@@ -52,6 +52,7 @@
 <script src="js/conta.js"></script>
 <script src="js/luxo.js"></script>
 <script src="js/mapas.js"></script>
+<script src="js/mapas-grandes.js"></script>
 <script src="js/nevoa.js"></script>
 <script src="js/lua.js"></script>
 <script src="js/luz.js"></script>
@@ -65,6 +66,7 @@
 <script src="js/golpes-ordem.js"></script>
 <script src="js/anima.js"></script>
 <script src="js/humano.js"></script>
+<script src="js/clipes.js"></script>
 <script src="js/herois.js"></script>
 <script src="js/caras.js"></script>
 <script src="js/modelo3d.js"></script>

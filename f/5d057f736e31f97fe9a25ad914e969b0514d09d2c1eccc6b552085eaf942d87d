@@ -1,0 +1,47 @@
+/* Animações gravadas da gente em 3D: Universal Animation Library 1 e 2, de Quaternius (CC0), assadas por fonte3d/animacoes/assa.py em dados/anim.bin.
+   Cada quadro serve para qualquer corpo: 0 quadril, 3 giro do quadril, 9 e 21 pés [lugar, joelho, giro], 33 peito, 39 cabeça, 45 e 58 mãos [do ombro ao punho, cotovelo, dedos, polegar, quanto fecha].
+   Quem decide o que tocar é toca(): morte, golpe, dor, andar ou parado, nessa ordem. Pernas e tronco podem vir de animações diferentes: corre com a arma na guarda. */
+const CLIPE=(()=>{
+ let D=null,X=null,K=71,E=8000,pe=null;const lm=(x,a,b)=>x<a?a:x>b?b:x,sm=(a,b,x)=>{x=lm((x-a)/(b-a),0,1);return x*x*(3-2*x)};
+ const carrega=()=>pe||(pe=fetch('dados/anim.bin').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>{const n=new DataView(b).getUint32(0,true),j=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));K=j.k;E=j.e;X=j.c;D=new Int16Array(b,4+n);ajusta()}).catch(()=>{setTimeout(()=>pe=null,8000)}));
+ /* golpe do jogo → [animação, acerto em ms, 1 = feita com a outra mão]. Vale a duração da própria animação */
+ const GOLPE={soco:['jab',235],soco2:['gancho',360],cruzado:['cruz',270],faca:['golpeA',340],talho:['golpeA',340],talho2:['golpeB',430],espada:['talho',450],espada2:['golpeB',430],espada3:['golpeC',600],estoca:['investe',400],maca:['racha',630],machado:['racha',630],
+  monta:['pesado',520],monta2:['pesado1',430],brutal:['pesado',520],pistola:['atira',400],revolver:['atira',400],pist1:['atira',400],recp:['recarrega',900],joga:['lanca',420],dardo:['lanca',420],ritual:['magia',560],toque:['magia',560],
+  socorre:['socorre',1000],gesto:['pega',420,1],protege:['bloqueia',220],pega:['pega',420,1],abre:['abre',500,1]};
+ const ajusta=()=>{const A=HUMANO.A;for(const k in GOLPE){const g=GOLPE[k],c=X[g[0]];if(!c)continue;const a=A[k]=A[k]||{g:null,k:[]};a.clipe=g[0];a.inv=g[2]?1:0;a.d=Math.round(c.d*1000);a.h=g[1];if(a.some)a.some=g[1];if(a.tiro||k==='pist1')a.tiro=1}};
+ const quadro=(n,t,o)=>{const c=X[n];let f=c.r?((t/c.d)%1+1)%1*(c.n-1):lm(t/c.d,0,1)*(c.n-1);const i=Math.min(c.n-2,Math.floor(f)),k=f-i,a=(c.i+i)*K,b=a+K;for(let q=0;q<K;q++)o[q]=(D[a+q]+(D[b+q]-D[a+q])*k)/E;return o};
+ const mist=(a,b,k,o,i0=0,i1=K)=>{for(let i=i0;i<i1;i++)o[i]=a[i]+(b[i]-a[i])*k;return o};
+ /* o mesmo quadro com esquerda e direita trocadas */
+ const G6=(v,i,o,j)=>{o[j]=v[i];o[j+1]=-v[i+1];o[j+2]=-v[i+2];o[j+3]=-v[i+3];o[j+4]=v[i+4];o[j+5]=v[i+5]},V3=(v,i,o,j)=>{o[j]=-v[i];o[j+1]=v[i+1];o[j+2]=v[i+2]};
+ const espelha=(v,o)=>{V3(v,0,o,0);G6(v,3,o,3);for(const[a,b]of[[9,21],[21,9]]){V3(v,a,o,b);V3(v,a+3,o,b+3);G6(v,a+6,o,b+6)}G6(v,33,o,33);G6(v,39,o,39);for(const[a,b]of[[45,58],[58,45]]){for(let k=0;k<12;k+=3)V3(v,a+k,o,b+k);o[b+12]=v[a+12]}return o};
+ const A1=new Float32Array(80),A2=new Float32Array(80);
+ /* um canal: segue uma animação e, quando ela muda, funde com o que estava na tela */
+ const canal=()=>({ch:'',v:new Float32Array(80),s:new Float32Array(80),f:1,df:.2,w:0,novo:1});
+ const segue=(c,ch,alvo,dt,df)=>{if(c.ch!==ch){c.ch=ch;c.s.set(c.v);c.f=c.novo||c.w<.02?1:0;c.df=df;c.novo=0}c.f=Math.min(1,c.f+dt/c.df);if(c.f<1){const k=c.f*c.f*(3-2*c.f);mist(c.s,alvo,k,c.v)}else c.v.set(alvo)};
+ const peso=(c,al,dt,v=9)=>{c.w+=(al-c.w)*Math.min(1,dt*v);if(Math.abs(c.w-al)<.004)c.w=al;return c.w};
+ /* s: {t relógio, dt, morto, ac ação, at ms da ação, mir, dor, vel, an 0..1 andando, dist, luta, guarda, sq sacando, sent, fala, agacha} */
+ const LAM=new Set(['faca','punhal','martelo','machete','machadinha','longa','florete','espada','machado','maca','pedecabra','montante','bastao','cajado']),PIS=new Set(['pistola','revolver']);
+ const toca=(H,s)=>{if(!D){carrega();return null}const c=H.cl||(H.cl={P:canal(),T:canal(),fase:0,sm:Math.random(),mt:s.morto?99:0,lt:9,dt:9,ft:9,ex:Math.random()<.35}),{dt}=s;
+  if(s.sent){c.P.w=c.T.w=0;c.P.novo=c.T.novo=1;return null}
+  /* cai, fica no chão e, se for salvo, levanta */
+  if(s.morto){if(c.lt<9&&c.lt>=0&&c.mt===0)c.lt=9;c.mt+=dt;c.lt=9}else if(c.mt>0){c.lt=c.mt>.7?0:9;c.mt=0}if(c.lt<9)c.lt+=dt;const lev=!s.morto&&c.lt<X.levanta.d;
+  if(s.dor&&!c.ld&&!s.ac){c.dt=0;c.dq=Math.random()<.5?'peito':'cabeca'}c.ld=s.dor;c.dt+=dt;const doi=!s.morto&&!s.ac&&c.dt<(X[c.dq]?.d||0);
+  c.ft=s.fala>.02?0:c.ft+dt;
+  const a=s.ac&&HUMANO.A[s.ac],cg=a&&a.clipe,mv=s.an>.4&&!s.ac;let nP,nT,wP=1,wT=1,df=.2;
+  /* passada: a perna anda junto com o chão, sem patinar */
+  const k=sm(1.7,4.6,s.vel),ag=s.agacha&&!s.luta,pas=(ag?X.agaanda.p:X.anda.p+(X.trota.p-X.anda.p)*k)*s.perna;c.fase+=s.dist/pas;
+  const anda=o=>{if(ag)return quadro('agaanda',c.fase*X.agaanda.d,o);quadro('anda',c.fase*X.anda.d,o);if(k>.01)mist(o,quadro('trota',c.fase*X.trota.d,A2),k,o);return o};
+  let P=new Float32Array(80),T=P;
+  const t=s.t+c.sm*20,lam=LAM.has(s.arma),pis=PIS.has(s.arma);
+  if(s.morto){const n=c.ex&&s.forte?'voa':'morre';quadro(n,Math.min(c.mt,X[n].d),P);nP=nT=n;df=.12}
+  else if(lev){quadro('levanta',c.lt,P);nP=nT='levanta';df=.15}
+  else if(cg){quadro(cg,s.at/1000,A1);if(!!s.mir!==!!a.inv)espelha(A1,P);else P.set(A1);nP=nT=cg+s.ref;df=.11;/* gesto só de braço: as pernas ficam como estavam */if(a.inv){T=P;P=quadro(s.luta?'mira':'para',t,new Float32Array(80));nP='pes'}}
+  else if(doi){quadro(c.dq,c.dt,P);nP=nT='dor'+c.dq;df=.06}
+  else{/* pernas */if(mv){anda(P);nP='anda';df=.18}else if(ag){quadro('agacha',t,P);nP='agacha';df=.3}else if(s.luta&&lam){quadro('espada',t,P);nP='espada';df=.28}else if(s.luta&&!s.arma){quadro('jab',.02,P);nP='guarda';df=.25}else if(s.luta){quadro('mira',t,P);nP='mira';df=.28}else if(c.ft<1.1){quadro('fala',t,P);nP='fala';df=.35}else if(s.so>14&&(s.so+c.sm*30)%34>16){quadro('braco',t,P);nP='braco';df=.6}else{quadro('para',t,P);nP='para';df=.35}
+   nT=nP;if(s.ac){/* golpe sem animação gravada: o corpo todo segue as poses antigas */wP=0;wT=0}else if(s.sq)wT=0;
+   else if(s.arma&&!lam&&!pis)wT=0;/* arma longa, arco, haste: a guarda é da própria arma */
+   else if(s.luta&&mv&&(lam||!s.arma)){/* correndo na luta: tronco da corrida */}
+   else if(pis&&s.luta){T=quadro('mira',t,new Float32Array(80));nT='mira'}
+   if(s.arma&&!s.luta&&!mv&&!lam&&!pis)wT=0}
+  segue(c.P,nP,P,dt,df);segue(c.T,nT,T,dt,df);const v=s.ac&&!cg?14:9;peso(c.P,wP,dt,v);peso(c.T,wT,dt,v);if(s.morto||lev){c.P.w=c.T.w=Math.max(c.P.w,c.T.w,Math.min(1,(s.morto?c.mt:1)*9))}return c.r=(c.r||{}),c.r.P=c.P.v,c.r.p=c.P.w,c.r.T=c.T.v,c.r.t=c.T.w,c.r.chao=s.morto||lev,c.r.mv=mv,c.r};
+ return{toca,carrega,GOLPE,get ok(){return!!D},get X(){return X}}})();

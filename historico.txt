@@ -1,3 +1,4 @@
+1.24.4  20261228231727  Animações novas nos personagens: andar, correr, golpes, tiros, rituais, cair e levantar
 1.24.3  20261228223826  Mapas maiores com lugares novos e editor até 100 x 100
 1.24.2  20261228213411  Origens de Ordem corrigidas conforme o livro, Acalmar com teste, segundo mestre não é mais expulso
 1.24.1  20261228184942  Gráfico alto: sem faixas de sombra no chão no celular
