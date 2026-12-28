@@ -1,0 +1,2 @@
+/* Gerado por fonte3d/herois/icones.py: ordem das fotos em img/armas.webp, 8 por linha */
+const ICARMA=["faca","martelo","punhal","bastao","machete","lanca","bordao","arco","besta","pistola","revolver","rifle","machadinha","nunchaku","corrente","longa","florete","machado","maca","acha","gadanho","espada","marreta","montante","motosserra","arcoc","balestra","sub","espingarda","assalto","precisao","bazuca","chamas","mg"];

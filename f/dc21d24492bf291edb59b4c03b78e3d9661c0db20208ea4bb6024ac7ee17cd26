@@ -1,0 +1,32 @@
+/* Segundo mestre: um jogador que o dono da sessão chama para ajudar. Ele passa a ver a tela do mestre, e o personagem dele sai da mesa
+   enquanto isso. Quem grava continua sendo só o aparelho do dono (é o que o servidor permite): o ajudante manda pedidos na própria
+   ficha (campo co) com só o que mudou, e o aparelho do dono confere e aplica na ordem. */
+const CO=(()=>{
+ let fila=[],antes={},papel=null,ult=0,tm=0;
+ const igual=(a,b)=>a===b||JSON.stringify(a)===JSON.stringify(b),obj=x=>!!x&&typeof x==='object'&&!Array.isArray(x),comId=l=>Array.isArray(l)&&l.length>0&&l.every(x=>x&&typeof x==='object'&&x.id!=null);
+ /* só o que mudou entre duas versões: {v} troca inteira, {o,x} objeto por campo, {l,t,s} lista por id */
+ const dif=(a,b,n=0)=>{if(igual(a,b))return null;if(n<5&&obj(a)&&obj(b)){const o={},x=Object.keys(a).filter(k=>!(k in b));for(const k in b){const d=k in a?dif(a[k],b[k],n+1):{v:b[k]};if(d)o[k]=d}return{o,...(x.length?{x}:{})}}
+  if((comId(a)||comId(b))&&Array.isArray(a)&&Array.isArray(b)){const A=new Map(a.map(x=>[x.id,x])),B=new Set(b.map(x=>x.id));return{l:b.filter(x=>!A.has(x.id)||!igual(A.get(x.id),x)).map(x=>[x.id,A.has(x.id)?dif(A.get(x.id),x,n+1):{v:x}]),t:a.filter(x=>!B.has(x.id)).map(x=>x.id)}}return{v:b}};
+ const junta=(a,d)=>{if(!d)return a;if('v'in d)return d.v;if(d.o){const r=obj(a)?{...a}:{};for(const k in d.o)r[k]=junta(r[k],d.o[k]);for(const k of d.x||[])delete r[k];return r}if(d.l){const r=(Array.isArray(a)?a:[]).filter(x=>!d.t.includes(x.id));for(const[id,e]of d.l){const i=r.findIndex(x=>x.id===id);if(i>=0)r[i]=junta(r[i],e);else if('v'in e)r.push(e.v)}return r}return a};
+ const sou=()=>!!sala&&!sala.local&&!!eu&&sala.co===eu&&sala.mestre!==eu,rel=p=>p.startsWith('sessoes/'+sala.id+'/')?p.slice(9+sala.id.length):'';
+ const limpoJ=o=>JSON.parse(JSON.stringify(o??null));
+ const vai=()=>{clearTimeout(tm);tm=setTimeout(()=>{if(!sou())return;fila=fila.filter(x=>x.t>(mesa.co?.t||0)).slice(-40);db.doc(raiz()+'/jogadores/'+eu).update({co:fila}).catch(e=>erro(e,'Não deu para falar com o aparelho do mestre.'))},60)};
+ let seq=0;const poe=x=>{seq=Math.max(Date.now(),seq+1);fila.push({t:seq,...x});vai();return Promise.resolve(true)};
+ return{dif,junta,sou,
+  /* este caminho precisa passar pelo dono? a própria ficha do ajudante ele mesmo grava */
+  pede(p){return sou()&&!!rel(p)&&rel(p)!=='jogadores/'+eu},
+  manda(p,f){const r=rel(p);let q=Promise.resolve(true);const set=o=>{const b=limpoJ(o),a=antes[r]!==undefined?JSON.parse(antes[r]):undefined,d=a===undefined?{v:b}:dif(a,b);antes[r]=JSON.stringify(b);if(d)q=poe({p:r,d});return q},update=o=>q=poe({p:r,u:limpoJ(o)});
+   f({get id(){return r.split('/').pop()},set,update,delete:()=>q=poe({p:r,x:1}),get:()=>db.doc(p).get()});return q.then(()=>true)},
+  /* dono: aplica o que o ajudante pediu */
+  cumpre(){if(!titular()||!sala.co||!genteT)return;const g=genteT.find(x=>x.id===sala.co);if(!g){grava(raiz(),x=>x.update({co:''}));return}const ja=Math.max(ult,mesa.co?.t||0),l=(g.co||[]).filter(x=>x?.t>ja&&typeof x.p==='string').sort((a,b)=>a.t-b.t);if(!l.length)return;ult=l.at(-1).t;const M=new Map();
+   for(const x of l){const[c,id]=x.p.split('/');if(!/^[\w:-]{1,64}$/.test(id||''))continue;if(c==='jogadores'&&x.u){const q=genteT.find(y=>y.id===id);if(q&&id!==sala.co)grava(raiz()+'/'+x.p,y=>y.update(x.u))}else if(c==='mesa'&&id!=='co'){if(x.x){delete mesa[id];M.set(id,null)}else if(x.d){mesa[id]=junta(mesa[id],x.d);M.set(id,1)}else if(x.u){mesa[id]={...mesa[id],...x.u};M.set(id,1)}}}
+   for(const[id,v]of M)grava(raiz()+'/mesa/'+id,x=>v?x.set(limpoJ(mesa[id])):x.delete());mesa.co={t:ult};grava(raiz()+'/mesa/co',x=>x.set({t:ult}));atualiza()},
+  /* a última versão que veio do servidor: é a partir dela que se calcula o que mudou */
+  sabe(){if(!sou())return;for(const k in mesa)if(!k.startsWith('i_'))antes['mesa/'+k]=JSON.stringify(mesa[k])},
+  /* virou ajudante ou deixou de ser: a tela inteira troca. Devolve true quando redesenhou */
+  mudou(){this.sabe();const p=titular()?'t':souMestre()?'c':'j';if(papel===p)return false;const a=papel;papel=p;if(a===null)return false;fechaGav();for(const k in antes)if(p!=='c')delete antes[k];fila=[];const h=$('#m3');if(h){h._ok=0;h._cam=0}MESA.fecha();gav=leq=alvoS=poeK='';mostra(1);VOZ.V.dentro&&VOZ.muda?.();aviso(p==='c'?'Agora você é o segundo mestre desta sessão.':'Você voltou a ser jogador.');som(p==='c'?'nivel':'fecha',{fixo:1});return true},
+  limpa(){fila=[];antes={};papel=null;ult=0;clearTimeout(tm)},
+  botao(u){return titular()&&u!==sala.mestre?`<button class="bt" data-a="coP" data-v="${sala.co===u?'':esc(u)}">${sala.co===u?'Voltar a ser jogador':'Tornar segundo mestre'}</button>`:''},
+  /* aparece no menu do grupo, porque o personagem dele não está mais na lista */
+  cartao(){const g=sala.co&&genteT?.find(x=>x.id===sala.co);if(!g)return'';return`<div class="pc"><div class="cp">${busto(g.vis,g.cor,sala.sis)}<span class="cx"><b>${esc(g.nome||g.pers||'Ajudante')}</b><small>Segundo mestre${g.id===eu?' (você)':''}</small></span></div>${titular()?`<button class="bt" data-a="coP" data-v="">Voltar a ser jogador</button>`:''}</div>`},
+  A:{coP(b){const u=b.dataset.v;dr.men=null;const g=genteT?.find(x=>x.id===u);sala.co=u;grava(raiz(),x=>x.update({co:u})).then(ok=>ok&&aviso(u?`${g?.nome||g?.pers||'O jogador'} agora ajuda você a mestrar. O personagem sai da mesa enquanto isso.`:'Ele voltou a ser jogador.'));if(genteT)gente=u?genteT.filter(x=>x.id!==u):genteT;const c=mesa.combate;if(u&&c?.on&&c.l.some(x=>x.id===u)){const i=c.l.findIndex(x=>x.id===u),l=c.l.filter(x=>x.id!==u);poeLuta(l.length?{...c,l,vez:(c.vez>i?c.vez-1:c.vez)%l.length}:{on:false,rod:1,vez:0,l:[]})}atualiza()}}}})();

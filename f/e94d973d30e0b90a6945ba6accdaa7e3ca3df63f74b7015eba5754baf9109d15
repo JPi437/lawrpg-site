@@ -1,0 +1,102 @@
+/* Músicas do mestre na sessão.
+   O mestre importa do aparelho dele; o app reduz o tamanho e guarda ali mesmo. Na mesa vai só a lista (mesa/musica).
+   Cada jogador que ainda não tem a música pede ao mestre, e o arquivo vai direto de um aparelho para o outro (WebRTC).
+   Se a rede não deixar, vai em pedaços pela sessão, e cada pedaço é apagado assim que chega. */
+const MUSI=(()=>{
+ const MAXB=20e6,MAXS=480,CACHE=150e6,PED=16384,REL=690000;
+ let eu1='',cod='',para=[],bib={},tem={},falta={},prog={},prep=null,erroT='',el=null,no=null,gn=null,toca='',apg='',apT=0,tq=0;
+ const PC={};/* envios e recebimentos abertos */
+ const agora=()=>Date.now(),rs=()=>db.collection('sessoes/'+cod+'/sinal'),id0=()=>Math.random().toString(36).slice(2,10);
+ /* ---------- guarda no aparelho ---------- */
+ let bd=null;const abreBD=()=>bd||(bd=new Promise((ok,no)=>{const r=indexedDB.open('lawrpg-musicas',1);r.onupgradeneeded=()=>r.result.createObjectStore('m',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>{bd=null;no(r.error)}}));
+ const bdq=async(m,f)=>{const b=await abreBD();return new Promise((ok,no)=>{const t=b.transaction('m',m),q=f(t.objectStore('m'));t.oncomplete=()=>ok(q?.result);t.onerror=t.onabort=()=>no(t.error||q?.error)})};
+ const le=id=>bdq('readonly',s=>s.get(id)),guardaM=x=>bdq('readwrite',s=>s.put(x)),tiraM=id=>bdq('readwrite',s=>s.delete(id));
+ const carrega=async()=>{try{const l=await bdq('readonly',s=>s.getAll());bib={};tem={};for(const x of l){tem[x.id]=1;if(x.meu)bib[x.id]={id:x.id,n:x.n,dur:x.dur,b:x.blob.size,em:x.em}}
+   /* o que veio de outros mestres sai quando passa do limite, o mais antigo primeiro */
+   const o=l.filter(x=>!x.meu).sort((a,b)=>b.em-a.em);let t=0;for(const x of o){t+=x.blob.size;if(t>CACHE&&!usadas().includes(x.id)){delete tem[x.id];tiraM(x.id).catch(()=>{})}}}catch{}pinta()};
+ /* ---------- importar: vira Ogg Opus de 80 kbps, com o volume parecido entre as músicas ---------- */
+ const CRC=(()=>{const t=new Uint32Array(256);for(let i=0;i<256;i++){let r=i<<24;for(let j=0;j<8;j++)r=r&0x80000000?(r<<1)^0x04c11db7:r<<1;t[i]=r>>>0}return t})();
+ const ogg=(pc,cab,tot)=>{const S=(Math.random()*2**32)>>>0,out=[];let n=0;const pag=(L,gr,f)=>{const seg=[];let b=0;for(const p of L){let q=p.length;while(q>=255){seg.push(255);q-=255}seg.push(q);b+=p.length}const u=new Uint8Array(27+seg.length+b),v=new DataView(u.buffer);u.set([79,103,103,83,0,f]);v.setBigUint64(6,BigInt(gr),true);v.setUint32(14,S,true);v.setUint32(18,n++,true);u[26]=seg.length;u.set(seg,27);let o=27+seg.length;for(const p of L){u.set(p,o);o+=p.length}let c=0;for(const x of u)c=((c<<8)^CRC[((c>>>24)^x)&255])>>>0;v.setUint32(22,c,true);out.push(u)};
+  const te=new TextEncoder(),tx=te.encode('LawRPG'),tg=new Uint8Array(8+4+tx.length+4);tg.set(te.encode('OpusTags'));new DataView(tg.buffer).setUint32(8,tx.length,true);tg.set(tx,12);pag([cab],0,2);pag([tg],0,0);
+  const pula=new DataView(cab.buffer,cab.byteOffset).getUint16(10,true);let L=[],sg=0,g=0;for(let i=0;i<pc.length;i++){const p=pc[i],q=Math.floor(p.length/255)+1;if(sg+q>255||L.length>=50){pag(L,g+pula,0);L=[];sg=0}L.push(p);sg+=q;g+=960}pag(L,Math.min(g,tot)+pula,4);return new Blob(out,{type:'audio/ogg'})};
+ const dura=b=>new Promise((ok,no)=>{const a=new Audio(),u=URL.createObjectURL(b),f=v=>{clearTimeout(t);a.removeAttribute('src');URL.revokeObjectURL(u);v>0&&isFinite(v)?ok(v):no(Error('formato'))},t=setTimeout(()=>f(0),9000);a.preload='metadata';a.onloadedmetadata=()=>{if(a.duration===Infinity){a.ondurationchange=()=>isFinite(a.duration)&&f(a.duration);a.currentTime=1e7}else f(a.duration)};a.onerror=()=>f(0);a.src=u});
+ const reduz=async(arq,av)=>{if(!window.AudioEncoder||!window.AudioData)return null;const cf={codec:'opus',sampleRate:48000,numberOfChannels:2,bitrate:80000};if(!(await AudioEncoder.isConfigSupported(cf).catch(()=>null))?.supported)return null;
+  const b=await new OfflineAudioContext(2,1,48000).decodeAudioData(await arq.arrayBuffer()),A=b.getChannelData(0),B=b.getChannelData(b.numberOfChannels>1?1:0),N=b.length;let s=0,pk=0,c=0;for(let i=0;i<N;i+=7){const v=(A[i]+B[i])/2;s+=v*v;c++;pk=Math.max(pk,Math.abs(A[i]),Math.abs(B[i]))}const G=Math.min(.95/(pk||1),Math.max(.25,Math.min(3,.12/(Math.sqrt(s/c)||.12))));
+  const pc=[];let cab=null,er=null;const e=new AudioEncoder({output:(k,m)=>{const d=m?.decoderConfig?.description;if(d&&!cab)cab=new Uint8Array(d instanceof ArrayBuffer?d.slice(0):d.buffer.slice(d.byteOffset,d.byteOffset+d.byteLength));const u=new Uint8Array(k.byteLength);k.copyTo(u);pc.push(u)},error:x=>{er=x}});e.configure(cf);
+  for(let i=0;i<N&&!er;i+=48000){const n=Math.min(48000,N-i),x=new Float32Array(96000);for(let j=0;j<n;j++){x[j]=A[i+j]*G;x[48000+j]=B[i+j]*G}const d=new AudioData({format:'f32-planar',sampleRate:48000,numberOfFrames:48000,numberOfChannels:2,timestamp:i/48000*1e6,data:x});e.encode(d);d.close();while(e.encodeQueueSize>12&&!er)await new Promise(r=>setTimeout(r,4));if(i%240000===0){av(i/N);await new Promise(r=>setTimeout(r))}}
+  await e.flush();e.close();if(er||!pc.length)throw er||Error('vazio');if(!cab||cab.length<19){cab=new Uint8Array(19);cab.set(new TextEncoder().encode('OpusHead'));cab.set([1,2,0x38,1,0x80,0xbb],8)}return ogg(pc,cab,N)};
+ const importa=async L=>{if(prep)return;erroT='';const novos=[];for(let i=0;i<L.length;i++){const a=L[i],n=a.name.replace(/\.[a-z0-9]{2,5}$/i,'').replace(/[_]+/g,' ').trim().slice(0,60)||'Música';prep={n,i:i+1,q:L.length,p:0};pinta();
+   try{if(a.size>120e6)throw Error('grande');const d=await dura(a);let b=null;if(d<=MAXS)try{b=await reduz(a,p=>{prep.p=p;pinta()});if(b&&(Math.abs(await dura(b)-d)>2||b.size>a.size*1.05&&a.size<MAXB))b=null}catch(e){console.warn('música',e?.message);b=null}
+    if(!b){if(a.size>MAXB)throw Error(d>MAXS?'longa':'grande');b=new Blob([a],{type:a.type||'audio/mpeg'})}
+    const id=await marca(b);await guardaM({id,n,dur:Math.round(d),blob:b,meu:1,em:agora()+i});tem[id]=1;bib[id]={id,n,dur:Math.round(d),b:b.size,em:agora()+i};novos.push(id)}
+   catch(e){erroT=e?.name==='QuotaExceededError'?'O aparelho está sem espaço para guardar a música.':e?.message==='longa'?`“${n}” é longa demais. Use músicas de até 8 minutos, ou arquivos de até 20 MB.`:e?.message==='grande'?`“${n}” é grande demais.`:`Não consegui abrir “${n}”. Tente em MP3.`}}
+  prep=null;if(novos.length){som('abre');aviso(novos.length===1?'Música importada':novos.length+' músicas importadas')}pinta()};
+ const marca=async b=>{try{const h=new Uint8Array(await crypto.subtle.digest('SHA-256',await b.arrayBuffer()));return[...h.slice(0,9)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch{return id0()+id0()}};
+ /* ---------- o que a mesa manda tocar ---------- */
+ const M=()=>{const m=mesa?.musica||{},ok=x=>x&&/^[a-z0-9]{8,24}$/.test(x.id)?{id:x.id,n:String(x.n||'Música').slice(0,60),b:+x.b||0,dur:+x.dur||0,t0:+x.t0||0}:null;return{ag:ok(m.ag),ex:ok(m.ex),lu:ok(m.lu),off:!!m.off}};
+ const usadas=()=>{const m=M();return[m.ag,m.ex,m.lu].filter(Boolean).map(x=>x.id)};
+ const poeM=x=>{const m={...M(),...x};mesa.musica=m;grava(raiz()+'/mesa/musica',q=>q.set(m));passo();pinta()};
+ const vale=()=>{const m=M();return m.ag||(mesa.combate?.on?m.lu:m.ex)};
+ /* decide entre a música do mestre e a trilha do sistema */
+ const passo=()=>{if(view!=='sala'||!sala)return;const m=M(),v=m.off?null:vale();liga();for(const x of[m.ag,m.ex,m.lu])if(x&&!tem[x.id])pede(x);
+  if(m.off){calaEl();MUS.toca('');return}
+  if(v&&tem[v.id]){MUS.toca('');tocaEl(v)}else{calaEl();MUS.toca(sala.sis+(mesa.combate?.on?'_luta':''))}};
+ const vol=()=>MUS.vol()*1.15;
+ const calaEl=()=>{if(!toca)return;toca='';const a=el,g=gn;el=no=gn=null;if(!a)return;try{const n=ac.currentTime;g.gain.cancelScheduledValues(n);g.gain.setTargetAtTime(0,n,.3)}catch{}setTimeout(()=>{a.pause();URL.revokeObjectURL(a.src);a.removeAttribute('src');a.load();try{g.disconnect()}catch{}},1300)};
+ const tocaEl=async v=>{if(!VOL.le().mus){calaEl();return}const k=v.id+'|'+(v.t0||'');if(toca===k)return;calaEl();toca=k;try{const x=await le(v.id);if(toca!==k)return;if(!x){delete tem[v.id];toca='';return passo()}const c=audio(),a=new Audio(URL.createObjectURL(x.blob));a.loop=true;a.preload='auto';el=a;no=c.createMediaElementSource(a);gn=c.createGain();gn.gain.value=0;no.connect(gn).connect(c.destination);
+   /* todos no mesmo ponto da música, mesmo quem entra depois */
+   if(v.t0&&x.dur>3)a.addEventListener('loadedmetadata',()=>{const p=((agora()-v.t0)/1000)%(a.duration||x.dur);if(p>1.5)a.currentTime=p},{once:true});
+   await a.play().catch(()=>{addEventListener('pointerdown',()=>{if(el===a)a.play().catch(()=>{})},{once:true})});ajusta(.9)}catch(e){console.warn('tocar',e?.message);if(toca===k)toca=''}pinta()};
+ const ajusta=(t=.3)=>{if(!VOL.le().mus&&toca)return calaEl();if(gn)try{const n=ac.currentTime;gn.gain.cancelScheduledValues(n);gn.gain.setTargetAtTime(Math.min(1,vol()),n,t/3)}catch{}};
+ /* ---------- mandar e receber ---------- */
+ const sinal=(d,x)=>rs().doc('mus-'+d).set({de:eu1,para:'mus',u:eu,sdp:'',c:[],t:agora(),...x}),some=d=>rs().doc('mus-'+d).delete().catch(()=>{});
+ const junta=pc=>new Promise(r=>{if(pc.iceGatheringState==='complete')return r();pc.addEventListener('icegatheringstatechange',()=>pc.iceGatheringState==='complete'&&r());setTimeout(r,2600)});
+ const novoPC=()=>new RTCPeerConnection({iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},...(CF.turn||[])]});
+ const liga=()=>{if(cod===sala.id||sala.local||!db||!eu)return;fora();cod=sala.id;eu1=id0();carrega().then(()=>view==='sala'&&passo());let ant={};
+  para=[rs().where('pu','==',eu).onSnapshot(s=>{for(const c of s.docChanges()){const x=c.doc.data();if(c.type==='removed'||x.para!=='mus'||x.de===eu1)continue;recebeS(x,c.doc.id).catch(e=>console.warn('sinal música',e?.message))}},()=>{})];
+  tq=setInterval(()=>{if(view!=='sala')return;const m=M();for(const x of[m.ag,m.ex,m.lu])if(x&&!tem[x.id])pede(x)},15000)};
+ const fora=()=>{clearInterval(tq);para.forEach(f=>f());para=[];for(const k in PC)fechaP(k);if(cod)for(const k in falta)some(falta[k].d);falta={};prog={};cod='';calaEl()};
+ const fechaP=k=>{const p=PC[k];if(!p)return;delete PC[k];clearTimeout(p.t);try{p.dc?.close();p.pc?.close()}catch{}if(p.d)some(p.d)};
+ /* jogador: pede. Espera a ligação direta; se não vier, pede em pedaços */
+ const pede=x=>{if(!cod||sala.local)return;const f=falta[x.id];if(f&&agora()-f.t<(f.vai?90000:60000))return;if(f&&f.n>=25)return;if(f)some(f.d);const d=id0(),n=(f?.n||0)+1;falta[x.id]={d,t:agora(),n,x,vai:0,P:[]};sinal(d,{k:'mq',m:x.id,pu:sala.mestre,ped:d}).catch(()=>{});pinta()};
+ const chegou=async(id,b)=>{const f=falta[id];if(!f)return;delete falta[id];delete prog[id];some(f.d);await guardaM({id,n:f.x.n,dur:f.x.dur,blob:b,em:agora()});tem[id]=1;passo();pinta()};
+ const anda=(id,p)=>{const v=Math.floor(p*20)*5;if(prog[id]!==v){prog[id]=v;pinta()}};
+ const recebeS=async(x,doc)=>{
+  if(x.k==='mq'||x.k==='mr'){/* sou quem tem a música */if(!bib[x.m]||agora()-x.t>1800000||!titular()||bloqueado(x.u)||!usadas().includes(x.m))return;return x.k==='mq'?oferece(x).catch(()=>{fechaP('e'+x.ped);const d=id0();sinal(d,{k:'mn',m:x.m,pu:x.u,ped:x.ped}).catch(()=>{})}):pedaco(x)}
+  if(x.k==='ma'){const p=PC['e'+x.ped];if(p?.pc.signalingState==='have-local-offer')await p.pc.setRemoteDescription({type:'answer',sdp:x.sdp});return}
+  if(x.u!==sala.mestre)return some2(doc);
+  if(x.k==='mo'){const f=falta[x.m];if(!f||f.d!==x.ped||f.vai)return;f.vai=1;f.t=agora();const pc=novoPC(),k='r'+x.m,d=id0(),p=PC[k]={pc,d};let B=[],q=0,ult=agora();const cai=()=>{if(PC[k]!==p)return;fechaP(k);if(falta[x.m]===f)reserva(f)};
+   const olha=()=>{p.t=setTimeout(()=>{if(PC[k]!==p)return;if(agora()-ult>9000)cai();else olha()},2500)};olha();
+   pc.ondatachannel=e=>{p.dc=e.channel;p.dc.binaryType='arraybuffer';p.dc.onmessage=async m=>{ult=agora();if(typeof m.data==='string'){const b=new Blob(B,{type:JSON.parse(m.data).tp||'audio/ogg'});p.dc.send('ok');setTimeout(()=>fechaP(k),400);if(falta[x.m]!==f)return;if(x.b!==b.size)return reserva(f);chegou(x.m,b)}else{B.push(m.data);q+=m.data.byteLength;f.t=agora();if(q>x.b+PED)return cai();anda(x.m,q/x.b)}}};
+   await pc.setRemoteDescription({type:'offer',sdp:x.sdp});await pc.setLocalDescription(await pc.createAnswer());await junta(pc);if(PC[k]===p)await sinal(d,{k:'ma',m:x.m,pu:x.u,ped:x.ped,sdp:pc.localDescription.sdp});return}
+  if(x.k==='mn'){some2(doc);const f=falta[x.m];if(f&&f.d===x.ped&&f.vai!==2)reserva(f);return}
+  if(x.k==='mp'){some2(doc);const f=falta[x.m];if(!f||f.d!==x.ped||f.P[x.i])return;f.P[x.i]=x.dd;f.t=agora();const n=f.P.filter(Boolean).length;anda(x.m,n/x.q);if(n<x.q)return pedeP(f,x.i+1);const b=new Blob(f.P.map(t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0))),{type:x.tp||'audio/ogg'});if(b.size!==x.b){f.P=[];return}chegou(x.m,b)}};
+ const some2=d=>rs().doc(d).delete().catch(()=>{});
+ const reserva=f=>{f.vai=2;f.P=[];f.t=agora();pedeP(f,0)};
+ const pedeP=(f,i)=>sinal(f.d,{k:'mr',m:f.x.id,pu:sala.mestre,ped:f.d,i}).catch(()=>{});
+ /* mestre: oferece a ligação direta */
+ const oferece=async x=>{const k='e'+x.ped;if(PC[k])return;const a=await le(x.m);if(!a||!cod)return;const pc=novoPC(),d=id0(),p=PC[k]={pc,d,dc:pc.createDataChannel('m')},b=await a.blob.arrayBuffer();p.t=setTimeout(()=>fechaP(k),240000);p.dc.binaryType='arraybuffer';p.dc.bufferedAmountLowThreshold=PED*8;
+  p.dc.onopen=()=>{let q=0;const vai=()=>{if(PC[k]!==p||p.dc.readyState!=='open')return;while(q<b.byteLength&&p.dc.bufferedAmount<PED*40){p.dc.send(b.slice(q,q+PED));q+=PED}if(q>=b.byteLength){p.dc.onbufferedamountlow=null;p.dc.send(JSON.stringify({tp:a.blob.type}))}};p.dc.onbufferedamountlow=vai;vai()};p.dc.onmessage=()=>fechaP(k);p.dc.onclose=()=>fechaP(k);
+  await pc.setLocalDescription(await pc.createOffer());await junta(pc);if(PC[k]===p)await sinal(d,{k:'mo',m:x.m,pu:x.u,ped:x.ped,b:b.byteLength,sdp:pc.localDescription.sdp})};
+ /* mestre: um pedaço pela sessão */
+ const pedaco=async x=>{fechaP('e'+x.ped);const a=await le(x.m);if(!a)return;const q=Math.ceil(a.blob.size/REL),i=x.i|0;if(i<0||i>=q)return;const u=new Uint8Array(await a.blob.slice(i*REL,(i+1)*REL).arrayBuffer());let s='';for(let j=0;j<u.length;j+=8190)s+=String.fromCharCode(...u.subarray(j,j+8190));await sinal(x.ped+'-'+i,{k:'mp',m:x.m,pu:x.u,ped:x.ped,i,q,b:a.blob.size,tp:a.blob.type,dd:btoa(s)})};
+ /* ---------- painel ---------- */
+ const min=s=>Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0');
+ const html=()=>{const m=M(),v=vale(),me=titular(),L=Object.values(bib).sort((a,b)=>b.em-a.em),t=m.off?'Música parada pelo mestre':v?(tem[v.id]?'Tocando':falta[v.id]?.vai||prog[v.id]?`Recebendo ${prog[v.id]||0}%`:'Esperando o aparelho do mestre'):'Trilha do sistema',x=!m.off&&v;
+  let h=`<h3 class="h">Música da sessão</h3><div class="mt0"><span class="cx"><small>${t}</small><b>${x?esc(v.n):m.off?'Silêncio':esc(SIS[sala.sis].nome||'Trilha do sistema')}</b></span>${me?`<button type="button" data-a="musOff" aria-label="${m.off?'Voltar a tocar':'Parar a música para todos'}">${ic(m.off?'tocar':'parar')}</button>`:''}</div>`;
+  if(!me)return h;
+  if(m.ag)h+=`<button type="button" class="bt" data-a="musAuto">Voltar ao automático</button>`;
+  h+=`<label class="bt p mimp ${prep?'oc':''}">${ic('mais')}${prep?`Preparando ${prep.q>1?prep.i+' de '+prep.q+', ':''}${Math.round(prep.p*100)}%`:'Importar músicas'}<input type="file" id="musF" accept="audio/*,.mp3,.m4a,.aac,.ogg,.opus,.wav,.flac" multiple ${prep?'disabled':''}></label>`;
+  if(erroT)h+=`<p class="av er" role="alert">${esc(erroT)}</p>`;
+  if(!L.length)return h+`<p class="av">Escolha músicas deste aparelho. Os jogadores ouvem junto com você, e elas ficam guardadas aqui para as próximas sessões.</p>`;
+  const tg=(c,k,n,o)=>`<button type="button" data-a="musP" data-k="${k}" data-v="${c.id}" aria-pressed="${o}">${n}</button>`;
+  return h+`<ul class="mus">${L.map(c=>{const ag=m.ag?.id===c.id;return`<li class="${x&&v.id===c.id?'on':''}"><button type="button" class="tk" data-a="musP" data-k="ag" data-v="${c.id}" aria-label="${ag?'Parar':'Tocar agora'}: ${esc(c.n)}">${ic(ag?'parar':'tocar')}</button><span class="cx"><b>${esc(c.n)}</b><small>${min(c.dur)}</small></span><button type="button" class="lx" data-a="musX" data-v="${c.id}" aria-label="Apagar ${esc(c.n)}">${apg===c.id?'Apagar?':ic('x')}</button><div class="op">${tg(c,'ex','Ao explorar',m.ex?.id===c.id)}${tg(c,'lu','No combate',m.lu?.id===c.id)}</div></li>`}).join('')}</ul><p class="av">Toque no play para tocar agora para todos. “Ao explorar” e “No combate” trocam sozinhas. Deixe o app aberto até os jogadores receberem.</p>`};
+ const pinta=()=>{if(view==='sala'&&sala&&$('#musI'))poe('musI',html())};
+ document.addEventListener('change',e=>{if(e.target.id!=='musF')return;const L=[...e.target.files];e.target.value='';if(L.length)importa(L.slice(0,20))});
+ const cartao=id=>{const c=bib[id];return c&&{id:c.id,n:c.n,b:c.b,dur:c.dur}};
+ Object.assign(ACT,{
+  musP(b){const k=b.dataset.k,m=M(),c=cartao(b.dataset.v);if(!c||!titular())return;if(m[k]?.id===c.id)poeM({[k]:null});else poeM({[k]:k==='ag'?{...c,t0:agora()}:c,off:false})},
+  musAuto(){if(titular())poeM({ag:null,off:false})},
+  musOff(){if(titular())poeM({off:!M().off})},
+  async musX(b){const id=b.dataset.v;if(apg!==id){apg=id;clearTimeout(apT);apT=setTimeout(()=>{apg='';pinta()},4000);return pinta()}apg='';const m=M(),x={};for(const k of['ag','ex','lu'])if(m[k]?.id===id)x[k]=null;delete bib[id];delete tem[id];if(Object.keys(x).length)poeM(x);await tiraM(id).catch(()=>{});pinta()}});
+ return{passo,ajusta,fora,html,_teste:{get e(){return{bib,tem,falta,prog,toca,pcs:Object.keys(PC),el:el&&{t:el.currentTime,p:el.paused,d:el.duration},g:gn?.gain.value,cod}},importa,semPC(){RTCPeerConnection.prototype.createDataChannel=function(){throw Error('sem')}}}}})();

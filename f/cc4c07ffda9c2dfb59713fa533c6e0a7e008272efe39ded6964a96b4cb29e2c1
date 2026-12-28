@@ -1,0 +1,29 @@
+/* Voz modificada: o mestre fala como monstro, fantasma, rádio… O microfone passa por uma cadeia de efeitos e sai uma faixa nova,
+   que a chamada manda no lugar da original (voz.js). */
+const VOZMOD=(()=>{
+ const T={'':['Normal','mic'],monstro:['Monstro','caveira'],demonio:['Entidade','chama'],fantasma:['Fantasma','olho'],sussurro:['Sussurro','folha'],crianca:['Criança','grupo'],velho:['Velho','livro'],radio:['Rádio velho','som'],maquina:['Máquina','cubo'],megafone:['Megafone','bandeira']};
+ const pronto=new WeakMap(),carrega=c=>{if(!pronto.has(c))pronto.set(c,c.audioWorklet?c.audioWorklet.addModule('js/voz-tom.js').catch(e=>{pronto.delete(c);throw e}):Promise.reject(Error('sem worklet')));return pronto.get(c)};
+ /* volume final, para nenhum efeito estourar nem sumir */const NV={monstro:.34,demonio:.38,fantasma:2.1,sussurro:.55,crianca:1,velho:1,radio:.62,maquina:1.5,megafone:.72};
+ const eco=(c,s,q)=>{const n=Math.round(c.sampleRate*s),b=c.createBuffer(2,n,c.sampleRate);for(let k=0;k<2;k++){const d=b.getChannelData(k);let z=0;for(let i=0;i<n;i++){const u=i/n;z+=((Math.random()*2-1)-z)*(1-.75*u);d[i]=z*Math.pow(1-u,q)*(i<n*.004?i/(n*.004):1)}}const v=c.createConvolver();v.buffer=b;return v};
+ const curva=q=>{const a=new Float32Array(1025);for(let i=0;i<1025;i++){const x=i/512-1;a[i]=Math.tanh(x*q)/Math.tanh(q)}return a};
+ /* liga a fonte ao destino com o efeito k. Devolve como desligar */
+ const monta=async(c,fonte,saida,k)=>{const L=[],n=x=>(L.push(x),x),G=v=>{const g=n(c.createGain());g.gain.value=v;return g},F=(t,f,g=0,q=.8)=>{const b=n(c.createBiquadFilter());b.type=t;b.frequency.value=f;b.gain.value=g;b.Q.value=q;return b},S=q=>{const w=n(c.createWaveShaper());w.curve=curva(q);w.oversample='2x';return w},tom=(r,su=0)=>{const w=n(new AudioWorkletNode(c,'tom',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]}));w.parameters.get('r').value=r;w.parameters.get('sus').value=su;return w},O=(f,t='sine')=>{const o=n(c.createOscillator());o.type=t;o.frequency.value=f;o.start();return o},V=(s,q)=>n(eco(c,s,q));
+  const liga=(...l)=>{for(let i=1;i<l.length;i++)l[i-1].connect(l[i]);return l.at(-1)},fim=n(c.createDynamicsCompressor());fim.threshold.value=-16;fim.ratio.value=6;fim.attack.value=.004;fim.release.value=.14;{const g=G(NV[k]||1);fim.connect(g);g.connect(saida)}
+  if(!['radio','megafone'].includes(k))await carrega(c);
+  const f=fonte;
+  if(k==='monstro'){const m=G(1);liga(f,tom(.66),m);liga(f,tom(.44),F('lowpass',900),G(.7),m);const s=liga(m,F('lowshelf',180,7),S(2.6),F('lowpass',3600),G(1.05));s.connect(fim);liga(s,V(.5,2.4),G(.22),fim)}
+  else if(k==='demonio'){const m=G(1);liga(f,tom(.56),m);liga(f,tom(.74),G(.55),m);liga(f,tom(.37),F('lowpass',700),G(.8),m);const s=liga(m,F('lowshelf',160,8),S(2.1),G(.9));s.connect(fim);liga(s,V(2.6,2.2),G(.5),fim)}
+  else if(k==='fantasma'){const s=liga(f,tom(1.09),F('highpass',420),G(1)),a=n(c.createDelay(1));a.delayTime.value=.21;const r=G(.38);liga(s,G(.45),fim);liga(s,V(3.4,1.7),G(1.05),fim);liga(s,a,r,a);liga(a,F('highpass',900),G(.45),fim)}
+  else if(k==='sussurro')liga(f,tom(1,.93),F('highpass',700),F('peaking',3100,7,1.1),G(1.5),fim);
+  else if(k==='crianca')liga(f,tom(1.42),F('highpass',190),F('peaking',2800,3),fim);
+  else if(k==='velho'){const g=G(.8),o=O(5.6),d=G(.26);liga(o,d);d.connect(g.gain);liga(f,tom(.9),F('peaking',1900,5,1.2),F('lowshelf',220,-5),S(1.5),g,fim)}
+  else if(k==='radio'){liga(f,F('highpass',430),F('lowpass',2700),F('peaking',1500,8,1),S(4.2),F('lowpass',3000),G(.8),fim);const b=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(Math.random()<.0006?6:1);const z=n(c.createBufferSource());z.buffer=b;z.loop=true;z.start();liga(z,F('bandpass',1900,0,.7),G(.013),fim)}
+  else if(k==='maquina'){const g=G(0),o=O(62,'square'),d=G(.62);liga(o,d);d.connect(g.gain);const m=G(1);liga(f,tom(.86),m);liga(m,g,fim);const a=n(c.createDelay(.1));a.delayTime.value=.011;const r=G(.62);liga(m,a,r,a);liga(a,F('peaking',1200,6,2),G(.6),fim)}
+  else if(k==='megafone')liga(f,F('highpass',560),F('lowpass',3900),F('peaking',2100,11,1.3),S(5),G(.7),fim);
+  else f.connect(saida);
+  return()=>{try{f.disconnect()}catch{}for(const x of L){try{x.stop?.()}catch{}try{x.disconnect()}catch{}}}};
+ /* grava uns segundos já com o efeito e toca de volta, para o mestre conferir sem microfonia */
+ let testando=false;const testa=async()=>{if(testando)return;if(!VOZ.V.dentro||!VOZ.V.mic)return aviso('Entre na chamada primeiro. Aí dá para ouvir como fica.');const s=VOZ.faixa();if(!s||!window.MediaRecorder)return;testando=true;atualiza();const p=[];try{const g=new MediaRecorder(s);g.ondataavailable=e=>e.data.size&&p.push(e.data);const fim=new Promise(r=>g.onstop=r);g.start();aviso('Fale alguma coisa…');await new Promise(r=>setTimeout(r,3200));g.stop();await fim;const a=new Audio(URL.createObjectURL(new Blob(p,{type:g.mimeType})));a.volume=1;aviso('Assim os jogadores ouvem.');await a.play().catch(()=>{});a.onended=()=>URL.revokeObjectURL(a.src)}catch{aviso('Não deu para gravar o teste.')}testando=false;atualiza()};
+ return{T,monta,testa,get testando(){return testando},
+  painel(){const v=VOZ.V;return`<p class="av">Sua voz muda ao vivo para todos os que estão na chamada. ${v.dentro?'':'Entre na chamada para usar.'}</p><div class="mog">${Object.entries(T).map(([k,[n,i]])=>`<button type="button" class="mo" data-a="vmod" data-v="${k}" aria-pressed="${(v.mod||'')===k}">${ic(i)}<span class="cx"><b>${n}</b></span></button>`).join('')}</div><button type="button" class="bt" data-a="vmodT" ${testando?'disabled':''}>${testando?'Gravando…':'Ouvir como fica'}</button>`},
+  A:{vmod(b){VOZ.efeito(b.dataset.v)},vmodT(){testa()}}}})();

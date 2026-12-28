@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>LawRPG</title>
+<meta name="description" content="Mesa de RPG em 3D para jogar com os amigos: Ordem Paranormal, Jujutsu, D&amp;D e Chamado de Cthulhu.">
+<meta name="theme-color" content="#120a22">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/app/icone-192.png">
+<link rel="apple-touch-icon" href="img/app/icone-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="LawRPG"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>*{box-sizing:border-box}html,body{height:100%}body{margin:0;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;background:radial-gradient(90% 60% at 50% 34%,#2c1650,#120a22 70%);color:#efe9f4;font:17px/1.5 system-ui,-apple-system,sans-serif;text-align:center}img{width:116px;height:116px;border-radius:26px;box-shadow:0 14px 40px rgba(0,0,0,.5)}h1{margin:0;font-size:38px;letter-spacing:.01em}p{margin:0;max-width:34ch;color:#c5b9d6;min-height:3em}#b{width:min(260px,70vw);height:6px;border-radius:6px;background:rgba(255,255,255,.14);overflow:hidden}#b i{display:block;height:100%;width:0;border-radius:6px;background:#e9dcc0;transition:width .25s}button{font:inherit;font-weight:600;color:#1a1026;background:#e9dcc0;border:0;border-radius:12px;padding:12px 22px;min-height:48px}[hidden]{display:none}</style>
+</head>
+<body>
+<img src="img/app/icone-192.png" alt="" width="116" height="116"><h1>LawRPG</h1><div id="b" role="progressbar" aria-label="Preparando o jogo" aria-valuemin="0" aria-valuemax="100"><i></i></div><p id="t" role="status">Preparando o jogo…</p><button id="d" hidden>Tentar de novo</button>
+<script>
+(function(){var t=document.getElementById('t'),b=document.getElementById('b'),d=document.getElementById('d'),s=navigator.serviceWorker;
+function diz(x,erro){t.textContent=x;b.hidden=!!erro;d.hidden=!erro}d.onclick=function(){location.reload()};
+if(!s)return diz('Este navegador não consegue guardar o jogo. Se a janela for anônima, abra numa janela comum. No iPhone, use o Safari.',1);
+var foi=false,entra=function(){if(foi)return;foi=true;var n=0;try{n=+sessionStorage.getItem('ent')||0;sessionStorage.setItem('ent',n+1)}catch(e){}if(n>3){try{sessionStorage.removeItem('ent')}catch(e){}return diz('O jogo não abriu. Feche esta aba e abra de novo.',1)}location.reload()};
+s.addEventListener('message',function(e){var m=e.data||{};if(m.t!=='anda'||!m.total)return;var p=Math.min(100,Math.round(m.veio/m.total*100));b.firstChild.style.width=p+'%';b.setAttribute('aria-valuenow',p);diz('Baixando o jogo: '+p+'% de '+(m.total/1048576).toFixed(1).replace('.',',')+' MB. Só na primeira vez.')});
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
+s.addEventListener('controllerchange',entra);
+s.register('sw.js',{scope:'./',updateViaCache:'none'}).then(function(r){var w=r.installing||r.waiting||r.active;if(r.active&&s.controller)return entra();if(!w)return;var v=function(){if(w.state==='activated')setTimeout(entra,400);if(w.state==='redundant')diz('O download parou. Confira a internet e tente de novo.',1)};v();w.addEventListener('statechange',v)}).catch(function(){diz('O download parou. Confira a internet e tente de novo.',1)})})();
+</script>
+</body>
+</html>

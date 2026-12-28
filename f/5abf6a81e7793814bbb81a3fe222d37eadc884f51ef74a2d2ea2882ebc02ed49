@@ -1,0 +1,11 @@
+/* Golpe final: quando o último inimigo cai, a mesa inteira vê de novo, de perto e em câmera lenta (a câmera é de mesa3d.js, MESA.replay). */
+const FINAL=(()=>{
+ let ult=null,era=false,esp=0,rodando=0,feito='';
+ const viu=a=>{if(a?.fx&&(a.al||[]).some(x=>x.d<0&&!x.e&&!(x.k&&x.k!=='pv')))ult={a:JSON.parse(JSON.stringify(a)),t:Date.now()}};
+ const passo=()=>{const c=mesa.combate,v=!!c?.on&&venceu();if(v&&!era&&ult&&Date.now()-ult.t<9000){clearTimeout(esp);const u=ult;esp=setTimeout(()=>tenta(u,0),1500)}era=v};
+ /* espera os dados saírem da tela e a queda terminar */
+ const tenta=(u,n)=>{if(!sala||view!=='sala'||n>16||u.a.id===feito)return;if(!$('#rol').hidden||document.hidden||MESA.rep)return void(esp=setTimeout(()=>tenta(u,n+1),450));feito=u.a.id;roda(u.a)};
+ const roda=a=>{if(calmo||S.perfil.gfim==='nao'||!MESA.ok||rodando)return false;const q=quem(a.de),al=(a.al||[]).filter(x=>x.d<0&&!x.e&&x.i!==a.de).map(x=>quem(x.i)).filter(Boolean),mz=$('#mz');if(!mz||!al.length)return false;const nome=q?.nome||'Alguém',alvo=al.length>1?`${al.length} inimigos`:al[0]?.nome||'';
+  const e=document.createElement('div');e.id='gfim';e.innerHTML=`<i></i><i></i><div class="gt"><small>Golpe final</small><b>${esc(nome)}</b><span>${esc(a.h||'')}${alvo?`, ${esc(alvo)}`:''}</span></div><button type="button" class="gp" data-a="gfPula">Pular</button><u></u>`;
+  const ok=MESA.replay(a,(f,p)=>{if(f==='acerto'){e.classList.add('hit');som('critico',{v:1});som('dominio',{fixo:1,v:.5});navigator.vibrate?.([30,40,140])}else{rodando=0;mz.classList.remove('replay');e.classList.add('sai');setTimeout(()=>e.remove(),420);voltaVista();atualiza()}});if(!ok)return false;rodando=1;fechaGav();abreHabs(false);mz.classList.add('replay');mz.append(e);requestAnimationFrame(()=>e.classList.add('on'));som('vez',{fixo:1,v:.5});return true};
+ return{viu,passo,roda,limpa(){clearTimeout(esp);ult=null;era=false;rodando=0;MESA.paraRep?.()},A:{gfPula(){MESA.paraRep()}}}})();

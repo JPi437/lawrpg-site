@@ -1,0 +1,20 @@
+/* LawRPG no navegador: iPhone, computador ou qualquer celular, sem loja. Faz o papel que o Android e o programa de PC fazem por conta própria:
+   procurar e trocar de versão (web/sw.js), manter a tela acesa e pôr o jogo na tela de início. No aplicativo e no PC este arquivo não faz nada. */
+const WEB=(()=>{
+ const sw=navigator.serviceWorker,fora=!!(window.Capacitor?.isNativePlatform?.()||window.LAWPC),maca=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1,solto=()=>matchMedia('(display-mode:standalone)').matches||matchMedia('(display-mode:fullscreen)').matches&&!document.fullscreenElement||navigator.standalone===true;
+ let pede=null;const on=!fora&&!!sw?.controller&&window.isSecureContext;
+ if(fora)return{on:false,maca:false,solto:()=>true,cartao:()=>'',A:{}};
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();pede=e;pinta()});addEventListener('appinstalled',()=>{pede=null;pinta();aviso('Pronto: o LawRPG está na sua tela de início.')});
+ if(on){let anda={veio:0,total:0};sw.addEventListener('message',e=>{if(e.data?.t==='anda')anda=e.data});
+  const espera=w=>new Promise((ok,no)=>{const f=()=>{if(w.state==='installed'||w.state==='activated')ok(w);else if(w.state==='redundant')no(Error('parou'))};f();w.addEventListener('statechange',f)}),nome=w=>new Promise(ok=>{const c=new MessageChannel();c.port1.onmessage=e=>ok(String(e.data||''));setTimeout(()=>ok(''),1500);w.postMessage({t:'nome'},[c.port2])});
+  let trava=null;const acende=async()=>{try{if(!trava&&!document.hidden){trava=await navigator.wakeLock?.request('screen')||null;trava?.addEventListener('release',()=>{trava=null})}}catch{}};let quer=false;document.addEventListener('visibilitychange',()=>{if(quer)acende()});
+  window.LAWWEB={Atualiza:{ok:async()=>{},andamento:async()=>anda,async procura(){const r=await sw.getRegistration();if(!r)return{};await r.update();const w=r.installing||r.waiting;if(!w)return{};await espera(w);return{nova:true,nome:await nome(r.waiting||w)}},
+    async aplica(){const r=await sw.getRegistration(),w=r?.waiting;if(!w)throw Error('sem versão');sw.addEventListener('controllerchange',()=>location.reload(),{once:true});w.postMessage({t:'troca'})}},
+   KeepAwake:{async keepAwake(){quer=true;await acende()},async allowSleep(){quer=false;await trava?.release();trava=null}}}}
+ const pinta=()=>{const e=$('#pwa');if(e)e.outerHTML=cartao()||'<section id="pwa" hidden></section>'};
+ /* no perfil: como deixar o jogo com ícone e tela cheia */
+ const cartao=()=>{if(solto()||!on)return'';const safari=maca&&/Safari\//.test(navigator.userAgent)&&!/CriOS|FxiOS|EdgiOS|GSA|Instagram|FBAN|FBAV/.test(navigator.userAgent);if(pede)return`<section class="bl" id="pwa"><h3 class="h">Jogar em tela cheia</h3><p class="av">O jogo ganha um ícone e abre sem a barra do navegador.</p><button type="button" class="bt p" data-a="webIn">Instalar o LawRPG</button></section>`;
+  if(maca)return`<section class="bl" id="pwa"><h3 class="h">Jogar em tela cheia</h3>${safari?'<ol class="pas"><li>Toque em <b>Compartilhar</b>, o quadrado com a seta para cima</li><li>Escolha <b>Adicionar à Tela de Início</b></li><li>Abra o LawRPG pelo ícone novo</li></ol>':'<p class="av">Abra este endereço no Safari. Lá, o botão Compartilhar tem a opção Adicionar à Tela de Início.</p>'}</section>`;return''};
+ /* na primeira vez no iPhone, um lembrete curto no menu */
+ setTimeout(()=>{try{if(on&&maca&&!solto()&&!localStorage.getItem('pwaJa')&&!view&&!document.body.classList.contains('ini')){localStorage.setItem('pwaJa','1');aviso('Dá para jogar em tela cheia: veja como em Perfil.')}}catch{}},9000);
+ return{on,maca,solto,cartao,A:{async webIn(){const p=pede;if(!p)return;pede=null;p.prompt();await p.userChoice.catch(()=>{});pinta()}}}})();

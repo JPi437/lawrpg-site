@@ -1,0 +1,15 @@
+/* Muda o tom da voz ao vivo (AudioWorklet). Duas cabeças leem um anel de som mais rápido ou mais devagar que a gravação e se revezam
+   com passagem suave. Antes de cada salto, procura o ponto em que a onda combina, para a voz não tremer. */
+class Tom extends AudioWorkletProcessor{
+ static get parameterDescriptors(){return[{name:'r',defaultValue:1,minValue:.3,maxValue:2.5,automationRate:'k-rate'},{name:'sus',defaultValue:0,minValue:0,maxValue:1,automationRate:'k-rate'}]}
+ constructor(){super();this.N=1<<14;this.b=new Float32Array(this.N);this.w=0;this.J=Math.round(sampleRate*.046);this.X=Math.round(sampleRate*.012);this.a=this.J;this.c=0;this.k=0;this.e=0;this.z=0;this.y=0}
+ le(d){const p=this.w-d,i=Math.floor(p),f=p-i,m=this.N-1;return this.b[i&m]*(1-f)+this.b[(i+1)&m]*f}
+ /* melhor atraso perto do alvo d, comparado com o que está tocando em a */
+ acha(d,a){const n=160,R=Math.round(sampleRate*.009);let m=-1e9,v=d;for(let o=-R;o<=R;o+=3){const q=d+o;if(q<n+4)continue;let s=0,e=1e-6;for(let i=0;i<n;i+=3){const x=this.le(a+i),y=this.le(q+i);s+=x*y;e+=y*y}s/=Math.sqrt(e);if(s>m){m=s;v=q}}return v}
+ process(I,O,P){const x=I[0][0],o=O[0][0];if(!o)return true;const r=P.r[0],su=P.sus[0],n=o.length,m=this.N-1;
+  for(let i=0;i<n;i++){const v=x?x[i]:0;this.b[this.w&m]=v;this.w++;let s;
+   if(Math.abs(r-1)<.004)s=v;else{this.a+=1-r;if(this.k>0){this.c+=1-r;const u=1-this.k/this.X,g=.5-.5*Math.cos(Math.PI*u);s=this.le(this.a)*(1-g)+this.le(this.c)*g;if(--this.k===0)this.a=this.c}
+    else{s=this.le(this.a);if(r<1?this.a>this.J*1.9:this.a<this.X*(r-1)+200){this.c=this.acha(r<1?this.J*.55:this.J*1.6,this.a);this.k=this.X}}}
+   if(su>0){/* sussurro: chiado que segue a força da voz */this.e+=(Math.abs(v)-this.e)*.004;const h=Math.random()*2-1;this.z+=(h-this.z)*.42;this.y+=(this.z-this.y)*.06;s=s*(1-su)+(this.z-this.y)*this.e*5.2*su}
+   o[i]=s}for(let k=1;k<O[0].length;k++)O[0][k].set(o);return true}}
+registerProcessor('tom',Tom);
