@@ -52,6 +52,7 @@
 <script src="js/conta.js"></script>
 <script src="js/luxo.js"></script>
 <script src="js/mapas.js"></script>
+<script src="js/mapas-grandes.js"></script>
 <script src="js/nevoa.js"></script>
 <script src="js/lua.js"></script>
 <script src="js/luz.js"></script>
@@ -108,6 +109,7 @@
 <script src="js/campanha.js"></script>
 <script src="js/rotina.js"></script>
 <script src="js/viagem.js"></script>
+<script src="js/origens.js"></script>
 <script src="js/cenas.js"></script>
 <script src="js/golpe-final.js"></script>
 <script src="js/espectador.js"></script>
