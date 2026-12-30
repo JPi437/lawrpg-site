@@ -2,6 +2,13 @@
    Toda versão publicada precisa de uma entrada aqui; o publica.py confere e não publica sem ela.
    v: versão, d: dia, t: título, a: adicionado, m: melhorado, c: corrigido, r: removido */
 const NOVI=[
+{v:'1.26.0',d:'2026-12-30',t:'Equipamento e mochila',
+ a:['Tela de equipamento nos quatro sistemas: o personagem em 3D no meio e 13 espaços em volta, do chapéu às botas','Mochila ao lado com 5 espaços. Vestir uma mochila aumenta para 10, e a militar para 15','A arma que você equipa aparece na mão do personagem na hora','78 figuras novas de roupas, mochilas, armaduras e itens','Tocar num espaço vazio mostra o que cabe nele e o que dá para pegar'],
+ m:['Itens iguais empilham até cinco no mesmo espaço','Roupas, mochilas e chapéus são reconhecidos pelo nome, mesmo os que você inventar','Fichas antigas já abrem vestidas, sem perder nenhum item'],
+ r:['Lista antiga de itens da ficha']},
+{v:'1.25.1',d:'2026-12-30',t:'Bestiário de Ordem',
+ m:['Ao pôr uma criatura na sessão de Ordem, a lista já vem do bestiário, da mais fraca para a mais forte','O treino de Ordem usa um cultista e um Esqueleto de Lodo'],
+ r:['Criaturas que não existem em Ordem saíram do bestiário e das listas do sistema. Nos outros sistemas elas continuam']},
 {v:'1.25.0',d:'2026-12-30',t:'Fogo, símbolos e rituais mantidos',
  a:['Rituais sustentados de Ordem: 16 rituais continuam ativos enquanto você paga 1 PE no começo de cada turno, com botão de soltar','Poder Fluxo de Poder: mantém dois rituais ao mesmo tempo','Símbolo de cada ritual desenhado no chão, embaixo de quem conjura, do alvo ou na área inteira','Abertura animada do menu, diferente em cada sistema','O dragão respira, pisca e cospe fogo','Aulas novas: A mesa viva, Rituais a fundo e Armas, reações e manobras'],
  m:['Dragão e caverna de D&D refeitos do zero','Fundos dos quatro sistemas com muito mais movimento, também dentro dos menus','Purgatório segue o livro: dobra o dano físico na área e fere quem tenta sair','Treino guiado de Ordem ensina a manter um ritual, e o do mestre mostra Cenário e Direção'],
