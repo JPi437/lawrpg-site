@@ -1,0 +1,56 @@
+/* Símbolos dos rituais de Ordem no chão: embaixo de quem conjura, do alvo ou no meio da área.
+   Desenhos próprios: o elemento dá o traço, e o nome do ritual sorteia sempre o mesmo desenho do centro. */
+const SELO=(()=>{const T=window.THREE,TAU=Math.PI*2,S=Math.sin,C=Math.cos,L=512,TX=new Map(),vivos=new Map();let ult=0;
+ const COR={sangue:['#ff2a3c','#ffb09a'],morte:['#aeb8d0','#eef2ff'],energia:['#a05cff','#ff7ae0'],conhecimento:['#ffbe3c','#fff0b8'],medo:['#f4f4ff','#ffffff']};
+ const acaso=n=>{let h=2166136261;for(const c of n)h=Math.imul(h^c.charCodeAt(0),16777619);h>>>=0;return()=>{h=h+0x6D2B79F5|0;let t=Math.imul(h^h>>>15,1|h);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
+ /* vermelho = desenho do meio, verde = anel de fora: cada um gira para um lado */
+ const desenha=(x,el,nome)=>{const r=acaso(nome),ri=(a,b)=>a+Math.floor(r()*(b-a+1)),U=L/2*.95;x.translate(L/2,L/2);x.lineCap=x.lineJoin='round';x.globalCompositeOperation='lighter';
+  const cor=c=>{x.strokeStyle=x.fillStyle=c},li=w=>{x.lineWidth=w*U},P=(a,q)=>[C(a)*q*U,S(a)*q*U],ln=(l,f)=>{x.beginPath();l.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));if(f)x.closePath();f===2?x.fill():x.stroke()},ci=(q,a=0,b=TAU,cx=0,cy=0)=>{x.beginPath();x.arc(cx*U,cy*U,q*U,a,b);x.stroke()},
+   gira=(n,f,o=0)=>{for(let i=0;i<n;i++){x.save();x.rotate(o+i*TAU/n);f(i);x.restore()}},
+   letra=(q)=>{/* escrita inventada: traços numa grade 2x3 */const n=ri(2,4),p=()=>[(ri(0,2)-1)*q*.62,(ri(0,2)-1)*q];for(let i=0;i<n;i++){let a=p(),b=p();if(a+''===b+'')b=[a[0],-a[1]||q];ln([a,b])}if(r()<.35){x.beginPath();x.arc((r()-.5)*q,(r()-.5)*q,q*.22,0,TAU);x.stroke()}};
+  const FO=ri(3,7);
+  if(el==='sangue'){cor('#0f0');li(.020);x.beginPath();for(let i=0;i<=120;i++){const a=i/120*TAU,q=.86+.012*S(a*FO*3)+.010*S(a*7+1),[u,v]=P(a,q);i?x.lineTo(u,v):x.moveTo(u,v)}x.stroke();li(.008);ci(.80);
+   gira(FO*3,i=>{const l=i%3?.075:.14;x.beginPath();x.moveTo(.86*U,-.05*U);x.quadraticCurveTo((.88+l)*U,-.03*U,(.86+l)*U,.055*U);x.quadraticCurveTo((.89+l*.3)*U,.02*U,.86*U,.045*U);x.fill()});gira(FO,()=>{x.beginPath();x.arc(.80*U,0,.018*U,0,TAU);x.fill()},.3);
+   cor('#f00');gira(FO,()=>{/* foices */x.beginPath();x.moveTo(.20*U,0);x.bezierCurveTo(.42*U,-.26*U,.70*U,-.16*U,.72*U,.12*U);x.bezierCurveTo(.62*U,-.06*U,.42*U,-.08*U,.20*U,0);x.fill()});li(.012);ci(.40+.03*r());
+   gira(FO,()=>{x.beginPath();x.moveTo(.60*U,.22*U);x.quadraticCurveTo(.53*U,.31*U,.60*U,.33*U);x.quadraticCurveTo(.67*U,.31*U,.60*U,.22*U);x.fill()},.2)}
+  else if(el==='morte'){const br=ri(2,4),v=2.1+r()*1.1;cor('#0f0');li(.016);gira(FO,()=>{const g=TAU/FO;ci(.88,0,g*.80);x.beginPath();for(let i=0;i<=16;i++){const t=i/16,[a,b]=P(g*.80+t*2.6,.88-.10*t-.02);const cx=C(g*.80)*.80*U,cy=S(g*.80)*.80*U,q=.08*(1-t*.8);const u=cx+C(g*.8+t*5)*q*U,w=cy+S(g*.8+t*5)*q*U;i?x.lineTo(u,w):x.moveTo(u,w)}x.stroke()});li(.006);ci(.96);
+   cor('#f00');gira(br,()=>{for(const[k,w]of[[0,.030],[.16,.010]]){li(w);x.beginPath();for(let i=0;i<=70;i++){const t=i/70,[u,z]=P(t*v*Math.PI+k,.10+.66*t**.9);i?x.lineTo(u,z):x.moveTo(u,z)}x.stroke()}li(.014);for(let i=2;i<9;i++){const t=i/9,a=t*v*Math.PI,q=.10+.66*t**.9;ln([P(a,q),P(a+.10,q+.055+.02*(i%2))])}});gira(FO*2,()=>{x.beginPath();x.arc(.79*U,0,.010*U,0,TAU);x.fill()})}
+  else if(el==='energia'){const N=ri(5,8),V=Array.from({length:N},(_,i)=>[(i+.35*(r()-.5))/N*TAU,.82+.14*r()]);cor('#0f0');li(.018);ln(V.map(([a,q])=>P(a,q)),1);li(.008);ln(V.map(([a,q])=>P(a+.09,q*.90)),1);for(const[a,q]of V){x.beginPath();const p=P(a,q);x.arc(...p,.030*U,0,TAU);x.fill()}
+   cor('#f00');for(let i=0;i<N;i++){const[a,q]=V[i];let l=[P(a,.18)],n=ri(4,6);for(let j=1;j<=n;j++)l.push(P(a+(j%2?1:-1)*(.10+.16*r())*(1-j/n*.6),.18+(q*.86-.18)*j/n));li(.026);ln(l);li(.010);const m=l[ri(1,n-1)];ln([m,P(a+.5*(r()-.5)+.25,.5+.2*r())])}li(.010);for(let i=0;i<3;i++){x.save();x.rotate(r()*TAU);x.scale(1,.36+.3*r());ci(.44+.09*i,.3,5.2);x.restore()}}
+  else if(el==='conhecimento'){const n=ri(5,9),s=n>6?ri(2,3):2;cor('#0f0');li(.014);ci(.95);ci(.76);li(.006);ci(.74);li(.011);const N=ri(16,22);gira(N,()=>{x.save();x.translate(.855*U,0);x.rotate(Math.PI/2);letra(.048*U);x.restore()});
+   cor('#f00');li(.013);for(let i=0;i<n;i++)ln([P(i/n*TAU,.72),P((i+s)/n*TAU,.72)]);li(.007);ln(Array.from({length:n},(_,i)=>P((i+.5)/n*TAU,.60)),1);gira(n,()=>{li(.010);ci(.040,0,TAU,.72,0);x.beginPath();x.arc(.72*U,0,.014*U,0,TAU);x.fill()});li(.012);ci(.30)}
+  else{/* medo */cor('#0f0');li(.030);gira(FO,()=>{const g=TAU/FO;ci(.90,0,g*(.55+.3*r()));li(.008);ci(.82,g*.2,g*.95);li(.030)});for(let i=0;i<FO*3;i++){let a=r()*TAU,q=.70,l=[P(a,q)];for(let j=0;j<5;j++){a+=(r()-.5)*.34;q+=.055;l.push(P(a,q))}li(.009);ln(l)}
+   cor('#f00');gira(FO,()=>{x.beginPath();x.moveTo(.24*U,0);x.quadraticCurveTo(.46*U,-.15*U,.70*U,0);x.quadraticCurveTo(.46*U,.15*U,.24*U,0);li(.014);x.stroke();x.beginPath();x.arc(.47*U,0,.040*U,0,TAU);x.fill()});li(.010);ci(.30);for(let i=0;i<26;i++){const a=i/26*TAU;ln([P(a,.31),P(a,.31+.04+.10*r())])}}
+  let p=[0,-.235*U];/* o nome do ritual: desenho espelhado no centro, no traço do elemento */
+  cor('#f00');const q=.235*U,K=[];const no=()=>{let b;do b=[ri(0,2)/2*q*.82,(ri(0,4)/2-1)*q];while(b+''===p+'');return b};let n=ri(3,5);K.push([p,[0,q*(r()<.6?1:.3)]]);for(let i=0;i<n;i++){const b=no();K.push([p,b]);p=r()<.5?b:no()}li(el==='conhecimento'?.020:.028);
+  for(const m of[1,-1]){x.save();x.scale(m,1);for(const[a,b]of K){const cx=(a[0]+b[0])/2+(b[1]-a[1])*.22,cy=(a[1]+b[1])/2-(b[0]-a[0])*.22;x.beginPath();x.moveTo(...a);el==='sangue'||el==='morte'?x.quadraticCurveTo(cx,cy,...b):el==='energia'?(x.lineTo((a[0]+b[0])/2+q*.14,(a[1]+b[1])/2-q*.10),x.lineTo((a[0]+b[0])/2-q*.10,(a[1]+b[1])/2+q*.08),x.lineTo(...b)):x.lineTo(...b);x.stroke()}x.restore()}if(r()<.5){x.beginPath();x.arc(0,(ri(0,2)-1)*q*.6,q*.13,0,TAU);x.fill()}};
+ const tela=(nome,el)=>{const c=document.createElement('canvas');c.width=c.height=L;desenha(c.getContext('2d'),COR[el]?el:'medo',nome);return c};
+ /* o mesmo desenho, colorido, para usar como figura */
+ const FT={},foto=n=>{const q=de(n),el=q?q[2]:'medo';if(FT[n])return FT[n];const c=tela(n,el),x=c.getContext('2d'),d=x.getImageData(0,0,L,L),D=d.data,k=[1,3,5].map(i=>parseInt(COR[el][0].substr(i,2),16));for(let i=0;i<D.length;i+=4){const a=Math.min(255,D[i]+D[i+1]);D[i]=k[0];D[i+1]=k[1];D[i+2]=k[2];D[i+3]=a}x.putImageData(d,0,0);return FT[n]=c.toDataURL()};
+ const tex=(nome,el)=>{const k=nome+el;let t=TX.get(k);if(t){TX.delete(k);TX.set(k,t);return t}t=new T.CanvasTexture(tela(nome,el));t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=4;TX.set(k,t);if(TX.size>14){const[a,b]=TX.entries().next().value;TX.delete(a);b.dispose()}return t};
+ const v3=c=>{const q=new T.Color(c);return new T.Vector3(q.r,q.g,q.b)};let geo=null;
+ const malha=(nome,el)=>{el=COR[el]?el:'medo';geo=geo||new T.PlaneGeometry(2,2).rotateX(-Math.PI/2);const u={t:{value:tex(nome,el)},k:{value:0},a:{value:1},T:{value:0},c:{value:v3(COR[el][0])},n:{value:v3(COR[el][1])},m:{value:el==='morte'?1:0},s:{value:nome.length*1.7}};
+  const m=new T.Mesh(geo.clone(),new T.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,side:2,premultipliedAlpha:true,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendEquation:T.AddEquation,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,
+   vertexShader:'varying vec2 p;void main(){p=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+   fragmentShader:`uniform sampler2D t;uniform float k,a,T,m,s;uniform vec3 c,n;varying vec2 p;vec2 g(vec2 q,float b){float x=cos(b),y=sin(b);return vec2(q.x*x-q.y*y,q.x*y+q.y*x)*.5+.5;}float h(vec2 q){return fract(sin(dot(q,vec2(12.9,78.2)))*43758.5);}
+    void main(){float r=length(p);if(r>1.)discard;float an=atan(p.y,p.x)/6.28318+.5,b=T*.22;
+     /* o anel se desenha em volta, o meio nasce do centro, com a ponta em brasa */
+     float va=smoothstep(0.,.05,k*1.7-an-.02),vm=smoothstep(0.,.10,(k-.22)*1.5-r),pa=exp(-abs(k*1.7-an-.02)*26.)*step(k,.62),pm=exp(-abs((k-.22)*1.5-r)*13.)*step(k,.95);
+     float A=texture2D(t,g(p,b)).g,M=texture2D(t,g(p,-b*.45)).r,A2=texture2D(t,g(p,b),3.4).g,M2=texture2D(t,g(p,-b*.45),3.4).r;
+     float l=A*va+M*vm,o=A2*va+M2*vm,pu=.82+.18*sin(T*2.3+s),ch=.9+.1*h(vec2(floor(T*18.),s));float br=pa*A2*3.+pm*M2*3.;
+     vec3 q=(c*(l*.85+o*.95)*pu+n*(pow(l,3.)*.42*pu+br*.8))*ch+c*.07*(1.-r)*(1.-r)*min(1.,k*2.);float e=0.;
+     if(m>.5){/* Morte: risco preto com a borda pálida */e=clamp(l*1.1+o*.55,0.,.93);q=c*max(0.,o*.62-l*.50)*pu+n*br*.5;}else e=clamp(o*.42,0.,.5);
+     gl_FragColor=vec4(q*a,e*a);}`}));m.renderOrder=3;m.frustumCulled=false;m.userData.u=u;return m};
+ const chao=(x,z)=>{try{return MUN3.alt(x,z)}catch{return 0}},senta=(m,x,z,r)=>{m.position.set(x,chao(x,z)+.055,z);m.scale.set(r,1,r)};
+ const de=nome=>typeof RITO==='undefined'?null:RITO.find(q=>q[0]===nome),mov=()=>performance.now()/1000%6000;
+ return{tela,foto,COR,vale:n=>!!de(n),
+  /* uso: aparece quando começa a conjurar e apaga depois do golpe. L = quem recebe, pt = [x,z,raio] */
+  usa(a,at=0){const q=de(a.h);if(!q||!MESA.ok||!EFX.pronto)return;const al=(a.al||[]).filter(x=>!x.k&&!(x.i===a.de&&(a.al||[]).length>1)).map(x=>x.i),dur=at+1900,f=[];
+   if(a.pt&&a.pt[2]>1.2)f.push([null,a.pt[0]+.5,a.pt[1]+.5,Math.min(8,a.pt[2]*.92)]);else if(al.length)for(const i of[...new Set(al)].slice(0,8))f.push([i]);else f.push([a.de]);
+   for(const[i,x,z,r]of f){const m=malha(q[0],q[2]),p0=i&&MESA.P.get(i);if(i&&!p0)continue;const R=r||Math.max(1.45,Math.min(3,(p0.rai||.34)+1.10));EFX.poe(m,dur,k=>{const p=i?MESA.P.get(i):null,t=k*dur;if(p)senta(m,p.px,p.pz,R);else if(!i)senta(m,x,z,R);const u=m.userData.u;u.T.value=mov();u.k.value=Math.min(1,t/Math.max(520,at*.85));u.a.value=Math.min(1,t/120)*(1-Math.max(0,(t-dur+650)/650))},0)}},
+  /* mantidos: ficam no chão enquanto o ritual durar. lista = [{id,n,el,i|x,z,r}] */
+  mantem(lista){const tem=new Set(lista.map(o=>o.id));for(const[k,m]of vivos)if(!tem.has(k)&&!m.fim)m.fim=performance.now();if(!MESA.ok||!lista.length)return;const ce=MESA.cena;if(!ce)return;MESA.acorda?.(300);
+   for(const o of lista){let v=vivos.get(o.id);if(v&&(v.n!==o.n||v.fim)){v.m.parent?.remove(v.m);v.m.material.dispose();v.m.geometry.dispose();vivos.delete(o.id);v=null}if(!v){v={m:malha(o.n,o.el),n:o.n,t0:performance.now()};vivos.set(o.id,v)}v.o=o;if(v.m.parent!==ce)ce.add(v.m)}},
+  /* chamado pela mesa a cada quadro. Devolve se tem algo no chão */
+  quadro(t){if(!vivos.size)return false;for(const[id,v]of vivos){const o=v.o,p=o.i&&MESA.P.get(o.i),u=v.m.userData.u,k=(t-v.t0)/900,f=v.fim?1-(t-v.fim)/500:1;if(f<=0||!v.m.parent){v.m.parent?.remove(v.m);v.m.material.dispose();v.m.geometry.dispose();vivos.delete(id);continue}v.m.visible=!o.i||!!p;if(o.i&&!p)continue;if(p)senta(v.m,p.px,p.pz,Math.max(1.35,Math.min(2.9,(p.rai||.34)+1)));else senta(v.m,o.x+.5,o.z+.5,o.r);u.T.value=mov();u.k.value=Math.min(1,k);u.a.value=.78*Math.min(1,k*3)*f}return true},
+  limpa(){for(const v of vivos.values())v.m.parent?.remove(v.m);vivos.clear()},get n(){return vivos.size}}})();

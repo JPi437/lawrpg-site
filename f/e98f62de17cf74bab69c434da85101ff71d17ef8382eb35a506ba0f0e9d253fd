@@ -13,7 +13,7 @@
 <canvas class="bg" id="cena" aria-hidden="true"></canvas>
 <canvas class="bg" id="po" aria-hidden="true"></canvas>
 <main id="home">
-  <header><h1>LawRPG</h1></header>
+  <header><h1>LawRPG</h1><button type="button" id="nov" data-go="novidades"><i></i><b></b></button></header>
   <button id="dado" aria-label="Rolar o d20"><canvas id="d20"></canvas></button>
   <div id="res" role="status">Toque para rolar</div>
   <nav aria-label="Menu principal">
@@ -59,6 +59,7 @@
 <script src="js/pecas.js"></script>
 <script src="js/planta.js"></script>
 <script src="js/efeitos.js"></script>
+<script src="js/selos.js"></script>
 <script src="js/receitas.js"></script>
 <script src="js/receitas-ordem.js"></script>
 <script src="js/receitas-rituais.js"></script>
@@ -111,6 +112,7 @@
 <script src="js/rotina.js"></script>
 <script src="js/viagem.js"></script>
 <script src="js/origens.js"></script>
+<script src="js/sustenta.js"></script>
 <script src="js/cenas.js"></script>
 <script src="js/golpe-final.js"></script>
 <script src="js/espectador.js"></script>
@@ -121,8 +123,10 @@
 <script src="js/treino.js"></script>
 <script src="js/tutorial.js"></script>
 <script src="js/tutorial-cthulhu.js"></script>
+<script src="js/tutorial-mais.js"></script>
 <script src="js/inicio.js"></script>
 <script src="js/web.js"></script>
+<script src="js/novidades.js"></script>
 <script src="js/app.js"></script>
 <script src="js/musica.js"></script>
 <script src="js/nativo.js"></script>
