@@ -1,3 +1,4 @@
+1.25.1  20261230154218  Bestiário de Ordem só com criaturas de Ordem
 1.25.0  20261230153059  Rituais mantidos por turno, símbolos no chão, dragão novo que cospe fogo, fundos vivos com abertura e aulas novas
 1.24.6  20261230132240  Ninguém atravessa mais paredes, criaturas enormes se ajeitam ao lado do muro e tela de Novidades com todas as atualizações
 1.24.5  20261230101644  O menu da porta não fecha mais sozinho no celular; sem bolinhas brancas nos gráficos altos; clarão do 20 na tela inteira

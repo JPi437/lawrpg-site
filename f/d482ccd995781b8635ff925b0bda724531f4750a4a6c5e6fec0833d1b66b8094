@@ -2,6 +2,13 @@
    Toda versão publicada precisa de uma entrada aqui; o publica.py confere e não publica sem ela.
    v: versão, d: dia, t: título, a: adicionado, m: melhorado, c: corrigido, r: removido */
 const NOVI=[
+{v:'1.25.1',d:'2026-12-30',t:'Bestiário de Ordem',
+ m:['Ao pôr uma criatura na sessão de Ordem, a lista já vem do bestiário, da mais fraca para a mais forte','O treino de Ordem usa um cultista e um Esqueleto de Lodo'],
+ r:['Criaturas que não existem em Ordem saíram do bestiário e das listas do sistema. Nos outros sistemas elas continuam']},
+{v:'1.25.0',d:'2026-12-30',t:'Fogo, símbolos e rituais mantidos',
+ a:['Rituais sustentados de Ordem: 16 rituais continuam ativos enquanto você paga 1 PE no começo de cada turno, com botão de soltar','Poder Fluxo de Poder: mantém dois rituais ao mesmo tempo','Símbolo de cada ritual desenhado no chão, embaixo de quem conjura, do alvo ou na área inteira','Abertura animada do menu, diferente em cada sistema','O dragão respira, pisca e cospe fogo','Aulas novas: A mesa viva, Rituais a fundo e Armas, reações e manobras'],
+ m:['Dragão e caverna de D&D refeitos do zero','Fundos dos quatro sistemas com muito mais movimento, também dentro dos menus','Purgatório segue o livro: dobra o dano físico na área e fere quem tenta sair','Treino guiado de Ordem ensina a manter um ritual, e o do mestre mostra Cenário e Direção'],
+ r:['Dragão antigo do menu','Círculos genéricos que apareciam ao conjurar']},
 {v:'1.24.6',d:'2026-12-30',t:'Paredes de verdade',
  a:['Tela de Novidades: toque na versão do jogo, no menu, para ver o que mudou em cada atualização'],
  m:['Criaturas enormes, como Kerberos e Minotauro, se afastam da parede para o corpo caber do lado certo','Ao trocar de mapa, o grupo chega junto e nunca dentro de um móvel'],
