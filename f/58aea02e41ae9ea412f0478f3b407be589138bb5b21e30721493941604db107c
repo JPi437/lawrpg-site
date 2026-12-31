@@ -2,6 +2,15 @@
    Toda versão publicada precisa de uma entrada aqui; o publica.py confere e não publica sem ela.
    v: versão, d: dia, t: título, a: adicionado, m: melhorado, c: corrigido, r: removido */
 const NOVI=[
+{v:'1.27.0',d:'2026-12-30',t:'O bar, a base e as fichas do mestre',
+ a:['Dois mapas novos em 3D: o Bar da estrada e a Base subterrânea, com dormitórios, laboratório, sala de reunião, escritório, sala de ritual, salão de estudo, enfermaria, equipamentos, banheiro e descanso, cheios de detalhes: comida nas mesas, fios, canos, murais, maquete da cidade, tevê, pebolim, ponto de ônibus, outdoor e marcas de uso no chão','Passagem secreta: a jukebox do bar esconde a escada para a base. Os jogadores só veem uma jukebox até alguém examinar e achar o fecho, ou o mestre abrir','A jukebox também toca música, e o mestre pode pôr outra em qualquer mapa, em Cenário, Passagens','O mestre abre a ficha de qualquer jogador na sessão, em Grupo, e muda tudo: NEX ou nível, XP, atributos, vida, poderes, prestígio, nome e itens','XP em D&D e Jujutsu, para um jogador ou para todos de uma vez','Se o jogador estiver fora, a mudança espera e entra quando ele voltar'],
+ m:['Depois de criada, a ficha fica travada para o jogador: só o mestre da sessão muda','Quando você sobe, escolhe só o que ganhou. O que já tinha fica guardado'],
+ c:['Pontos brancos que brilhavam nos espinhos das criaturas nos gráficos altos'],
+ r:['Botões de editar e evoluir na ficha do jogador']},
+{v:'1.26.0',d:'2026-12-30',t:'Equipamento e mochila',
+ a:['Tela de equipamento nos quatro sistemas: o personagem em 3D no meio e 13 espaços em volta, do chapéu às botas','Mochila ao lado com 5 espaços. Vestir uma mochila aumenta para 10, e a militar para 15','A arma que você equipa aparece na mão do personagem na hora','78 figuras novas de roupas, mochilas, armaduras e itens','Tocar num espaço vazio mostra o que cabe nele e o que dá para pegar'],
+ m:['Itens iguais empilham até cinco no mesmo espaço','Roupas, mochilas e chapéus são reconhecidos pelo nome, mesmo os que você inventar','Fichas antigas já abrem vestidas, sem perder nenhum item'],
+ r:['Lista antiga de itens da ficha']},
 {v:'1.25.1',d:'2026-12-30',t:'Bestiário de Ordem',
  m:['Ao pôr uma criatura na sessão de Ordem, a lista já vem do bestiário, da mais fraca para a mais forte','O treino de Ordem usa um cultista e um Esqueleto de Lodo'],
  r:['Criaturas que não existem em Ordem saíram do bestiário e das listas do sistema. Nos outros sistemas elas continuam']},

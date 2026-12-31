@@ -1,0 +1,76 @@
+/* Quem mexe na ficha: depois de criada, só o mestre da sessão. O jogador conecta o personagem, joga, usa e equipa o que tem;
+   NEX, nível, XP, atributos, poderes e itens novos quem dá é o mestre, na ficha do jogador dentro da sessão.
+   A ficha é guardada na conta do jogador. O mestre grava a mudança em jogadores/{uid} (os campos e fm = {i, c, x}),
+   e o app do jogador aplica em fm.x na ficha dele e confirma com fmI. Se ele estiver fora, aplica quando voltar.
+   Ao subir, a ficha ganha lib = {seção: o que ele já tinha}: só essas seções ficam abertas para o jogador escolher o que ganhou. */
+const XPD=[0,300,900,2700,6500,14000,23000,34000,48000,64000,85000,100000,120000,140000,165000,195000,225000,265000,305000,355000],temXP=s=>s==='dnd'||s==='jujutsu';
+const doM=o=>/^j:/.test(o?.id||'');
+const travada=o=>!!o&&!o.npc&&!!o.id&&o.id!=='treino'&&view!=='montar'&&!(view==='sala'&&sala?.local)&&!doM(o);
+const TRAVA=(()=>{
+ const J=JSON.stringify,ig=(a,b)=>J(a??null)===J(b??null),FORA=new Set(['id','sis','nome','at','em','p','npc','rolos','pos','fim','ce','cid','fm','fmI','nivM','ppM','emo','jog','notas']);
+ /* ---------- o que o jogador ainda pode escolher ---------- */
+ const lib=(o,k)=>{if(o.lib?.[k])return o.lib[k];return faltamE(o).some(s=>s.k===k)?k==='mais'?{...(o.mais||{})}:k==='tecH'?(o.tecH||[]).map(h=>h.n):k==='dom'?[]:Array.isArray(o[k])?o[k]:[]:null};
+ const pend=o=>!PODER[o?.sis]||!o.cls||eCt(o.sis)?[]:escolhasDe(o).filter(s=>(s.max>0||s.k==='mais')&&lib(o,s.k));
+ /* os campos que mudam quando o nível vai de n0 para n */
+ const nivel=(o,n)=>{n=Math.max(1,Math.min(20,n));const n0=NIV(o),x={niv:n},P=PODER[o.sis];if(eCt(o.sis))return x;
+  const mx=P.aum.filter(l=>n>=l).length*(P.pAum||1),m={};let u=0;for(const k in o.mais||{}){const v=Math.min(o.mais[k],mx-u);if(v>0){m[k]=v;u+=v}}x.mais=m;
+  const c=comp(o),an=Object.fromEntries(escolhasDe(o).map(s=>[s.k,s.max])),L=n>n0?{...o.lib}:{};
+  for(const s of escolhasDe({...o,niv:n})){if(Array.isArray(o[s.k])&&o[s.k].length>s.max)x[s.k]=o[s.k].slice(0,s.max);if(n<=n0||!(s.max>(an[s.k]||0))||L[s.k])continue;
+   if(s.k==='mais')L.mais={...m};else if(s.k==='tecH')L.tecH=(o.tecH||[]).map(h=>h.n);else if(s.k==='dom')L.dom=an.dom?domJ(c).p.slice(0,nPropJ(c)):[];else if(s.um)L[s.k]=[];else{const t=Array.isArray(c[s.k])&&an[s.k]?c[s.k].slice(0,an[s.k]):[];L[s.k]=t;x[s.k]=t}}
+  x.lib=Object.keys(L).length?L:undefined;return x};
+ const MSG='Só o mestre da sessão pode mudar a ficha.',nao=t=>{aviso(t||MSG);som('fecha');return true};
+ const SO=new Set(['edita','evNiv','ctFase','ctP','ctRec','eqN','itemR','ivP','moT']);
+ /* devolve true quando o jogador não pode fazer aquilo */
+ const segura=(a,b)=>{
+  if(a==='rec'){if(b.dataset.u?.startsWith('n:'))return false;if(view==='sala')return souMestre()||sala?.local?false:nao();const o=meuChar();return travada(o)&&nao()}
+  if(SO.has(a)){const o=a.startsWith('ev')||a.startsWith('ct')&&a!=='ctFase'?donoE():meuChar();return travada(o)?nao():false}
+  if(!['evOp','evRec','evMais','evAddH','evTiraH','evProp','evNh','evExt'].includes(a))return false;const o=donoE();if(!travada(o))return false;
+  const k=a==='evOp'?b.dataset.k:a==='evRec'?b.dataset.v:a==='evMais'?'mais':a==='evProp'?'dom':'tecH',L=lib(o,k);if(!L)return nao();
+  const ja='Isso você já tinha. Só o mestre pode trocar.';
+  if(a==='evOp'){const s=escolhasDe(o).find(x=>x.k===k),l=comp(o)[k];if(s&&!s.um&&Array.isArray(l)&&L.includes(b.dataset.v)&&!(s.ops.find(x=>x.v===b.dataset.v)?.rep&&l.length<s.max))return nao(ja)}
+  if(a==='evMais'&&+b.dataset.v<0&&(o.mais?.[b.dataset.k]||0)<=(L[b.dataset.k]||0))return nao(ja);
+  if(a==='evTiraH'&&L.includes(o.tecH?.[+b.dataset.v]?.n))return nao(ja);
+  if(a==='evAddH'&&L.includes(dr.nh?.n?.trim()))return nao('Você já tem uma habilidade com esse nome.');
+  if(a==='evProp'&&L.includes(b.dataset.v))return nao(ja);
+  if(a==='evRec'){const s=escolhasDe({...o,[k]:undefined}).find(x=>x.k===k);if(!s)return true;const r=recom(s);poeE(o,{[k]:Array.isArray(r)?[...L,...r.filter(v=>!L.includes(v))].slice(0,s.max):r});return true}
+  return false};
+ /* ---------- ficha do jogador vista pelo mestre ---------- */
+ const ficha=u=>{const g=souMestre()&&gente?.find(x=>x.id===u);return g?{...pj(g),id:'j:'+u,jog:u,itens:g.itens||[]}:undefined};
+ /* o mestre salvou: manda só o que mudou */
+ const poeJ=o=>{const u=o.jog||o.id.slice(2),g=gente?.find(x=>x.id===u);if(!g||!souMestre())return;const x={},K=new Set([...Object.keys(o),...CAMPOS,'itens','xp','lib','att','cor','vis','cls']);
+  for(const k of K)if(!FORA.has(k)&&!ig(o[k],g[k]))x[k]=o[k]??null;if(o.nome&&o.nome!==g.pers)x.pers=o.nome;const at=!ig(o.at,pj(g).at);if(!Object.keys(x).length&&!at)return;
+  const an=g.fm&&g.fm.c===g.cid&&g.fmI!==g.fm.i?g.fm.x:{},up={...x,fm:{i:Date.now()+Math.random(),c:g.cid,x:{...an,...x}}};if(at){up.at=o.at||{};for(const k in sujo)if(k.startsWith(u+'|')){clearTimeout(soltos[k]);delete sujo[k]}}
+  Object.assign(g,up);const q=DESF.quieto;DESF.quieto=1;grava(raiz()+'/jogadores/'+u,r=>r.update(up));DESF.quieto=q;atualiza()};
+ /* o app do jogador recebe */
+ const junta=(c,fm)=>{const n={...c};for(const k in fm.x){const v=fm.x[k];if(k==='pers'){if(v)n.nome=v}else if(v===null)delete n[k];else n[k]=v}n.fmI=fm.i;n.em=Date.now();return n};
+ const novo=(g,c)=>g?.fm&&c&&g.fm.c===c.id&&g.cid===c.id&&c.fmI!==g.fm.i;
+ const aplica=()=>{const g=eu0(),c=g&&S.chars[g.cid];if(!novo(g,c))return;const n0=NIV(c),x0=c.xp|0,n={...junta(c,g.fm),at:{...(g.at||{})}};por('chars',n);g.fmI=n.fmI;g.ce=n.em;grava(raiz()+'/jogadores/'+eu,q=>q.update({fmI:n.fmI,ce:n.em}));
+  if(NIV(n)>n0)subiu(NIV(n));else if((n.xp|0)>x0)aviso(`Você ganhou ${(n.xp|0)-x0} de XP.`);else aviso('O mestre atualizou a sua ficha.')};
+ /* o que o jogador gasta, pega e equipa sobe para o mestre ver */
+ let ts=0;const sobe=o=>{if(view!=='sala'||!sala||sala.local||o.npc||eu0()?.cid!==o.id)return;clearTimeout(ts);ts=setTimeout(()=>{const g=view==='sala'&&eu0(),c=g&&S.chars[o.id];if(!c||g.cid!==c.id||novo(g,c))return;const p=pacote(c,1),x={};delete p.at;for(const k in p)if(k!=='ce'&&!ig(p[k],g[k]))x[k]=p[k];if(!Object.keys(x).length)return;x.ce=c.em||0;Object.assign(g,x);grava(raiz()+'/jogadores/'+eu,q=>q.update(x))},450)};
+ /* ---------- telas ---------- */
+ const selo=()=>`<p class="trv">${ic('cadeado')}<span>${view==='sala'?'Quem muda a ficha é o mestre.':'Ficha pronta. Quem muda daqui para a frente é o mestre da sessão.'}</span></p>`;
+ const maxAt=o=>eCt(o.sis)?99:PODER[o.sis]?.maxA||20;
+ const passo=(a,k,v,l,mn,mx)=>`<span class="st"><button type="button" data-a="${a}" data-k="${k}" data-v="-1" aria-label="Diminuir ${l}" ${v<=mn?'disabled':''}>${ic('menos')}</button><output>${v}</output><button type="button" data-a="${a}" data-k="${k}" data-v="1" aria-label="Aumentar ${l}" ${v>=mx?'disabled':''}>${ic('mais')}</button></span>`;
+ const xpF=o=>{if(!temXP(o.sis))return'';const n=NIV(o),x=o.xp|0,nx=o.sis==='dnd'?XPD[n]:0;return`<div class="xpj"><span class="cx"><b>${x.toLocaleString('pt-BR')} XP</b>${nx?`<small>${x>=nx?`Já dá para o nível ${n+1}`:`Nível ${n+1} com ${nx.toLocaleString('pt-BR')}`}</small>`:''}</span></div>`};
+ const painel=()=>{const o=ficha(dr.jid),V=`<button type="button" class="bt sm" data-a="aba" data-v="grupo">${ic('volta')}Grupo</button>`;if(!o)return V+'<p class="av">Esse jogador saiu da sessão.</p>';const s=SIS[o.sis],n=NIV(o),ct=eCt(o.sis),g=gente.find(x=>x.id===dr.jid),esp=g.fm&&g.fmI!==g.fm.i,mi=regra(o).min??0,sec=escolhasDe(o).filter(x=>x.max>0||x.k==='mais'||x.livre||x.pc||x.hist);
+  return`${V}${heroi(o,`<small>${esc(o.cls||'')}, ${rotN(o.sis,n)}</small>`)}${esp?'<p class="av">O jogador recebe esta mudança assim que abrir a sessão.</p>':''}
+  ${ct?`<button type="button" class="bt p" data-a="fjFase">${ic('seta2')}Dar a fase de desenvolvimento</button>`:`<div class="nvs"><button type="button" class="hb0" data-a="evNiv" data-v="-1" aria-label="Descer" ${n<2?'disabled':''}>${ic('menos')}</button><div><strong>${rotN(o.sis,n)}</strong><small>${barras({...o,at:null}).map(b=>`${b.m} ${b.n}`).join(' · ')}</small></div><button type="button" class="hb0 p" data-a="evNiv" data-v="1" aria-label="Subir" ${n>19?'disabled':''}>${ic('mais')}</button></div>`}
+  ${temXP(o.sis)?`<section class="bl">${xpF(o)}<div class="op">${[-50,50,100,300,1000].map(v=>`<button type="button" data-a="fjXp" data-v="${v}">${v>0?'+':'−'}${Math.abs(v)}</button>`).join('')}</div><form class="ln" data-f="fjXp"><input id="fjx" data-i="fjx" type="number" inputmode="numeric" min="-100000" max="100000" placeholder="Outro valor" aria-label="XP para dar" value="${esc(dr.fjx||'')}"><button class="bt p">Dar XP</button></form></section>`:''}
+  ${o.sis==='ordem'?`<div class="ln3"><span class="cx"><b>Prestígio</b><small>${ARSENAL.pat(o)>=0?PATO[ARSENAL.pat(o)][1]:''}</small></span>${passo('fjPp','pp',o.pp|0,'prestígio',0,9999)}</div>`:''}
+  <div class="bs">${barras(o).map(b=>barra(b,o.jog)).join('')}</div>
+  <section><h3 class="h">Atributos</h3><div class="at">${s.att.map(a=>{const v=base0(o,a);return`<div><span class="cx"><b>${a}</b></span>${passo('fjAt',a,v,a,mi,maxAt(o))}</div>`}).join('')}</div></section>
+  <form class="ln" data-f="fjNome"><input id="fjn" data-i="fjn" maxlength="30" autocomplete="off" aria-label="Nome do personagem" value="${esc(dr.fjn??o.nome)}"><button class="bt">Trocar nome</button></form>
+  <section><h3 class="h">Poderes e escolhas</h3>${sec.map(x=>cartaoE(o,x)).join('')||'<p class="av">Nada para escolher neste nível.</p>'}</section>
+  ${g.itens==null?'<p class="av">Os itens aparecem quando o jogador abrir a sessão com o app atualizado.</p>':EQUI.html(o)}`};
+ const muda=x=>{const o=ficha(dr.jid);if(o)porF({...o,...x})};
+ const A={fjAbre(b){dr.jid=b.dataset.v;dr.nid='';dr.fjn=null;dr.fjx='';dr.sec='';EQUI.zera();abreGav('fichaj')},
+  fjAt(b){const o=ficha(dr.jid),k=b.dataset.k,p=eCt(o?.sis)?5:1;if(!o)return;muda({att:{...o.att,[k]:Math.max(0,Math.min(maxAt(o),base0(o,k)+ +b.dataset.v*p))}})},
+  fjPp(b){const o=ficha(dr.jid);if(o)muda({pp:Math.max(0,(o.pp|0)+ +b.dataset.v)})},
+  fjXp(b){const o=ficha(dr.jid);if(o){muda({xp:Math.max(0,(o.xp|0)+ +b.dataset.v)});som('ok')}},
+  fjFase(b){if(certeza!==b){certeza=b;b.textContent='Toque de novo para confirmar';return}const g=gente.find(x=>x.id===dr.jid);if(!g)return;g.nivM=NIV(g)+1;grava(raiz()+'/jogadores/'+g.id,x=>x.update({nivM:g.nivM}));aviso('Pronto. As perícias marcadas são testadas no aparelho do jogador.');atualiza()},
+  xpT(b){const v=+b.dataset.v;for(const g of gente||[]){const o=ficha(g.id);if(o)porF({...o,xp:Math.max(0,(o.xp|0)+v)})}som('ok');aviso(`${v} de XP para cada um.`)},
+  evFeito(b){const o=donoE(),k=b.dataset.v,L={...o.lib};delete L[k];dr.sec='';som('ok');poeE(o,{lib:Object.keys(L).length?L:undefined})}};
+ const F={fjXp(){const v=parseInt(dr.fjx);dr.fjx='';document.activeElement?.blur();if(v)A.fjXp({dataset:{v}})},fjNome(){const n=String(dr.fjn||'').trim();document.activeElement?.blur();if(n)muda({nome:n.slice(0,30)});dr.fjn=null}};
+ return{lib,pend,nivel,barra:segura,ficha,poeJ,junta,novo,aplica,sobe,selo,painel,xpF,A,F}})();
+PN.fichaj=TRAVA.painel;

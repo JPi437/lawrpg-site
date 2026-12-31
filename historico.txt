@@ -1,3 +1,4 @@
+1.27.0  20261231010127  Bar da estrada, Base subterrânea com passagem secreta e fichas cuidadas pelo mestre
 1.26.0  20261230170017  Equipamento e mochila
 1.25.1  20261230154218  Bestiário de Ordem só com criaturas de Ordem
 1.25.0  20261230153059  Rituais mantidos por turno, símbolos no chão, dragão novo que cospe fogo, fundos vivos com abertura e aulas novas
